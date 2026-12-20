@@ -17,6 +17,14 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
     Display screen;
     private Deal deal;
     private final Command read=new Command("Lire",Command.SCREEN,4);
+    private final Command clarify=new Command("Clarifier",Command.SCREEN,3);
+    void clarify(){
+        if(readOnly()||entry==null||page.configuring())return;
+        boolean fresh=entry.detail(pos)<0;
+        entry.clarify(pos,book.major,book.reverse);
+        page.open(0);
+        if(fresh)try{book.save(entry);}catch(Exception e){warn("Clarification non enregistrée.",page);}
+    }
     private final Command favorite=new Command("Favori +/-",Command.SCREEN,5);
     private final Command annotate=new Command("Notes",Command.SCREEN,6);
     private final Command map=new Command("Vue d’ensemble",Command.SCREEN,7);
@@ -172,16 +180,18 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
     }
     int shortcut;
 
+    private volatile boolean active;
     protected void startApp() {
+        active=true;
         if(screen==null){
             book.tracks();
             try{book.preferences(false);}catch(Exception e){book.safe=false;readError=true;}
         }
         if(screen==null)try{levels.store(false);}
         catch(RecordStoreException e){readError=true;}
-        if (music==null && !muted && settings==null) startMusic();
-        if (sound==null) resetSound(levels.effect,levels.choice);
         if (screen != null) {
+            if (music==null && !muted && settings==null) startMusic();
+            if (sound==null) resetSound(levels.effect,levels.choice);
             if (moon!=null && moon.isShown()) moon.resume();
             if(deal!=null && deal.isShown())deal.animate();
             return;
@@ -203,6 +213,13 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
 
             warn("Erreur de lecture du journal RMS.", menu);
         }
+        screen.callSerially(new Runnable(){
+            public void run(){
+                if(!active)return;
+                if(music==null && !muted && settings==null)startMusic();
+                if(sound==null)resetSound(levels.effect,levels.choice);
+            }
+        });
     }
 
     private void importLegacy() throws Exception {
@@ -310,7 +327,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         card();
     }
     private void clearActions(){
-        Command[] cmds={prev,next,read,favorite,annotate,map,overall,invert};
+        Command[] cmds={prev,next,read,favorite,annotate,map,overall,invert,clarify};
         for(int i=0;i<cmds.length;i++)page.removeCommand(cmds[i]);
     }
     Layout overview;
@@ -323,6 +340,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         String caption=browsing?"Bibliothèque":pos+"/"+(last.length-1)+"  "+Spread.roles[kind][pos-1];
         page.showCard(caption,last[pos]&255);
         page.addCommand(read);page.addCommand(favorite);
+        if(!readOnly())page.addCommand(clarify);
         if(browsing)page.addCommand(invert);
         else page.addCommand(annotate);
 
@@ -426,6 +444,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         if(c==next)step(1);
         else if(c==prev)step(-1);
         else if(c==read)page.open(0);
+        else if(c==clarify)clarify();
         else if(c==overall)page.open(1);
         else if(c==favorite)favorite();
         else if(c==annotate)note();
@@ -434,12 +453,14 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
     }
 
     protected void pauseApp() {
+        active=false;
         if (music!=null) { music.close(); music=null; }
         if (sound!=null) { sound.close(); sound=null; }
         if (moon!=null) moon.suspend();
         if(deal!=null)deal.stop();
     }
     protected void destroyApp(boolean unconditional) {
+        active=false;
         if(deal!=null)deal.cancel();
         if (music!=null) { music.close(); music=null; }
         if (sound!=null) { sound.close(); sound=null; }

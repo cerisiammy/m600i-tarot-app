@@ -6,7 +6,16 @@ final class Deal extends Canvas implements Runnable {
     private final Tarot app;
     private final byte[] pool,cards;
     private final Display display;
-    private int pos=1,index=1,pressed=-1;
+    private int pos=1,index=3,pressed=-1;
+    private int center(int i){return 35+(getWidth()-70)*i/6;}
+    private int rise(int i){return (i-3)*(i-3)*3-(i==index?15:0);}
+    private void leaf(Graphics g,int i,int y){
+        int x=center(i),t=y+rise(i);
+        g.setColor(Spread.tile[app.book.theme]);g.fillRoundRect(x-34,t-2,68,84,6,6);
+        if(back!=null)g.drawImage(back,x,t,Graphics.HCENTER|Graphics.TOP);
+        g.setColor(i==index?Spread.accents[app.book.theme]:Spread.line[app.book.theme]);
+        g.drawRoundRect(x-34,t-2,67,83,6,6);
+    }
     private Image back,front;
     private int[] src,scaled;
     private Image cached;
@@ -27,7 +36,7 @@ final class Deal extends Canvas implements Runnable {
     protected void showNotify(){animate();}
     protected void hideNotify(){stop();}
     synchronized void stop(){timer=null;}
-    void cancel(){closed=true;stop();}
+    void cancel(){closed=true;stop();src=scaled=null;cached=front=back=null;}
     synchronized void animate(){
         if(timer!=null || closed || frame==10)return;
         timer=new Thread(new Runnable(){
@@ -59,10 +68,10 @@ final class Deal extends Canvas implements Runnable {
     private void advance(){
         if(pos==cards.length-1){
             cancel();app.dealt(this,cards);
-        }else{pos++;frame=10;front=null;index=1;repaint();}
+        }else{pos++;frame=10;front=cached=null;index=3;repaint();}
     }
     private void pick(int which){
-        if(closed || frame!=10 || which<0 || which>2)return;
+        if(closed || frame!=10 || which<0 || which>6)return;
         index=which;
         int offset=pos-1+which;
         cards[pos]=pool[offset];pool[offset]=pool[pos-1];
@@ -105,27 +114,39 @@ final class Deal extends Canvas implements Runnable {
                 if(back!=null)g.drawImage(back,x+dx,y-i*3,center);
             }
         }else if(frame==10){
-            for(int i=0;i<3;i++){
-                int cx=w*(2*i+1)/6;
-                g.setColor(i==index?Spread.accents[app.book.theme]:Spread.line[app.book.theme]);
-                g.drawRoundRect(cx-35,y-3,69,85,6,6);
-                if(back!=null)g.drawImage(back,cx,y,center);
-                g.drawString(""+(i+1),cx,y+86,center);
+            for(int i=0;i<index;i++)leaf(g,i,y);
+            for(int i=6;i>=index;i--)leaf(g,i,y);
+            int baseline=Math.min(y+112,getHeight()-font.getHeight()*2-12);
+            for(int i=0;i<7;i++){
+                g.setColor(i==index?Spread.accents[app.book.theme]:Spread.ink[app.book.theme]);
+                g.drawString(""+(i+1),center(i),baseline,center);
+                if(i==index)g.drawLine(center(i)-5,baseline+font.getHeight(),center(i)+5,baseline+font.getHeight());
             }
         }else{
             int width=Math.min(64,Math.max(2,Math.abs(15-frame)*16));
-            int offset=(w*(2*index+1)/6-x)*Math.max(0,15-frame)/4;
+            int offset=(center(index)-x)*Math.max(0,15-frame)/4;
+            y+=rise(index)*Math.max(0,15-frame)/4;
             flip(g,frame<15?back:front,x+offset,y,width);
         }
         g.setColor(Spread.ink[app.book.theme]);
         g.drawString(frame<10?"Mélange…":frame==10?"Choisis une carte":Cards.name((cards[pos]&255)/2),x,getHeight()-font.getHeight()-8,center);
     }
     private int hit(int x,int y){
-        if(Math.abs(y-getHeight()/2)>44||x<0||x>=getWidth())return -1;
-        int i=x*3/getWidth();
-        return Math.abs(x-getWidth()*(2*i+1)/6)<=35?i:-1;
+        if(x<1||x>=getWidth()-1)return -1;
+        int i=0;
+        while(i<6 && x>(center(i)+center(i+1))/2)i++;
+        int dy=y-getHeight()/2-rise(i);
+        return dy>=-44 && dy<=59?i:-1;
     }
-    protected void pointerPressed(int x,int y){pressed=frame==10?hit(x,y):-1;}
+    protected void pointerPressed(int x,int y){
+        pressed=frame==10?hit(x,y):-1;
+        if(pressed>=0){index=pressed;repaint();}
+    }
+    protected void pointerDragged(int x,int y){
+        if(pressed<0)return;
+        int i=hit(x,y);
+        if(i>=0 && i!=index){index=pressed=i;repaint();}
+    }
     protected void pointerReleased(int x,int y){
         if(pressed>=0 && hit(x,y)==pressed)pick(pressed);
         pressed=-1;
@@ -134,10 +155,10 @@ final class Deal extends Canvas implements Runnable {
         if(key==-11||key==-7){app.backKey(this);return;}
         
         if(frame!=10)return;
-        if(key>='1'&&key<='3'){pick(key-'1');return;}
+        if(key>='1'&&key<='7'){pick(key-'1');return;}
         int a=getGameAction(key);
-        if(a==LEFT||a==UP)index=(index+2)%3;
-        if(a==RIGHT||a==DOWN)index=(index+1)%3;
+        if(a==LEFT||a==UP)index=(index+6)%7;
+        if(a==RIGHT||a==DOWN)index=(index+1)%7;
         if(a==FIRE)pick(index);
         repaint();
     }

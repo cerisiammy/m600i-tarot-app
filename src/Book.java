@@ -4,7 +4,8 @@ import javax.microedition.rms.*;
 
 final class Book {
     boolean major,reverse=true,eco;
-    int theme=4,back;
+    int theme=4,back,frame;
+    boolean grimoire;
     boolean sequence;
     String name="",birth="",hour="",place="",song="";
     final boolean[] stars=new boolean[78];
@@ -16,7 +17,21 @@ final class Book {
     static final class Entry {
         int key,kind;
         long at;
-        byte[] cards;
+        byte[] cards,extra;
+        int detail(int pos){return extra==null?-1:(extra[pos]&255)-1;}
+        int clarify(int pos,boolean major,boolean reverse){
+            if(detail(pos)>=0)return detail(pos);
+            if(extra==null)extra=new byte[cards.length];
+            byte[] used=new byte[cards.length*2];
+            System.arraycopy(cards,0,used,0,cards.length);
+            int n=cards.length;
+            for(int i=1;i<cards.length;i++)if(detail(i)>=0)used[n++]=(byte)detail(i);
+            used[n]=(byte)255;
+            for(int i=n+1;i<used.length;i++)used[i]=(byte)255;
+            Deck.replace(used,n,major,reverse);
+            extra[pos]=(byte)((used[n]&255)+1);
+            return detail(pos);
+        }
         String note="";
         Entry(int k,byte[] data){
             kind=k;at=System.currentTimeMillis();cards=data;
@@ -25,6 +40,7 @@ final class Book {
             ByteArrayOutputStream buf=new ByteArrayOutputStream();
             DataOutputStream d=new DataOutputStream(buf);
             d.writeByte(1);d.writeByte(kind);d.writeLong(at);d.write(cards);d.writeUTF(note);
+            if(extra!=null)d.write(extra);
             d.close();return buf.toByteArray();
         }
         static Entry decode(int key,byte[] raw)throws IOException{
@@ -35,6 +51,10 @@ final class Book {
             Entry e=new Entry(k,new byte[1+Spread.roles[k].length]);
             e.at=d.readLong();e.key=key;d.readFully(e.cards);e.note=d.readUTF();
             if(!Deck.valid(e.cards))throw new IOException();
+            if(d.available()>0){
+                e.extra=new byte[e.cards.length];d.readFully(e.extra);
+                for(int i=1;i<e.cards.length;i++)if(e.detail(i)>=156)throw new IOException();
+            }
             return e;
         }
     }
@@ -68,6 +88,7 @@ final class Book {
                 d.writeUTF(name);d.writeUTF(birth);d.writeUTF(hour);d.writeUTF(place);d.writeUTF(song);
                 for(int i=0;i<78;i++)d.writeBoolean(stars[i]);
                 d.writeBoolean(sequence);
+                d.writeByte(frame);d.writeBoolean(grimoire);
                 d.close();byte[] raw=buf.toByteArray();
                 if(rs.getNumRecords()==0)rs.addRecord(raw,0,raw.length);
                 else rs.setRecord(1,raw,0,raw.length);
@@ -79,6 +100,8 @@ final class Book {
                 name=d.readUTF();birth=d.readUTF();hour=d.readUTF();place=d.readUTF();song=d.readUTF();
                 for(int i=0;i<78;i++)stars[i]=d.readBoolean();
                 sequence=d.available()>0 && d.readBoolean();
+                frame=d.available()>0?d.readUnsignedByte()%4:0;
+                grimoire=d.available()>0 && d.readBoolean();
             }
         }finally{rs.closeRecordStore();}
     }

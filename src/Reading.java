@@ -130,12 +130,14 @@ final class Reading extends Canvas {
                 int stop=breaks[line++];
                 if(y+font.getHeight()>=0 && y<getHeight())g.drawSubstring(s,p,stop-p,9,y,Graphics.TOP|Graphics.LEFT);
                 y+=font.getHeight();p=stop;
+                if(p<s.length()&&s.charAt(p)=='\n')p++;
                 while(p<s.length()&&s.charAt(p)==' ')p++;
                 continue;
             }
-            int end = p+1;
-            while (end<s.length() && font.substringWidth(s,p,end+1-p)<=getWidth()-20) end++;
-            if (end<s.length()) {
+            int end = p;
+            while (end<s.length() && s.charAt(end)!='\n' && font.substringWidth(s,p,end+1-p)<=getWidth()-20) end++;
+            if(end==p && s.charAt(p)!='\n')end++;
+            if (end<s.length() && s.charAt(end)!='\n') {
                 int space = s.lastIndexOf(' ',end);
                 if (space>p) end=space;
             }
@@ -143,6 +145,7 @@ final class Reading extends Canvas {
             if(y+font.getHeight()>=0 && y<getHeight())g.drawSubstring(s,p,end-p,9,y,Graphics.TOP|Graphics.LEFT);
             y+=font.getHeight();
             p=end;
+            if(p<s.length()&&s.charAt(p)=='\n')p++;
             while (p<s.length() && s.charAt(p)==' ') p++;
         }
         return y;
@@ -173,7 +176,7 @@ final class Reading extends Canvas {
         int fh=Math.max(50,bottom-y-font.getHeight()-4);
         int fw=Math.min(getWidth()-(app.multi()?56:32),fh*80/84);
         prepare(fw,fh);
-        if(!app.multi())Ornament.ivy(g,getWidth(),(getWidth()-faceW)/2,y,fh,app.book.theme);
+        Ornament.frame(g,getWidth(),(getWidth()-faceW)/2,y,fh,app.book.theme,app.book.frame);
         if(face!=null)g.drawRegion(face,0,0,faceW,faceH,reversed?Sprite.TRANS_ROT180:Sprite.TRANS_NONE,x,y,top);
         y+=fh+2;
         g.setColor(Spread.accents[app.book.theme]);g.setFont(font);
@@ -191,7 +194,8 @@ final class Reading extends Canvas {
         }else if(app.readOnly()){
             button(g,1,3,getWidth()-6,"Notes");
         }else{
-            button(g,1,3,getWidth()-6,"Nouveau tirage");
+            button(g,1,3,getWidth()-94,"Nouveau tirage");
+            button(g,2,getWidth()-88,85,app.entry!=null&&app.entry.detail(app.pos)>=0?"Éclairage":"Clarifier");
         }
 
         glitter.paint(g,this);
@@ -211,14 +215,38 @@ final class Reading extends Canvas {
     private int tabs(){return app.multi()?2+Spread.paths(app.kind).length:1;}
     void open(int n){panelText=null;panel=true;tab=(n+tabs())%tabs();scroll=limit=drawer=0;repaint();}
     boolean dismiss(){if(!panel)return false;panel=false;scroll=limit=0;repaint();app.closeOverviewPanel();return true;}
+    private int leafHeight=1;
+    private void turn(int dir){
+        if(app.book.grimoire && (dir>0?scroll<limit:scroll>0))move(dir*leafHeight);
+        else if(tabs()>1)open(tab+dir);
+    }
     private void drawPanel(Graphics g){
         int w=getWidth(),h=getHeight(),top=Graphics.TOP|Graphics.HCENTER;
         int fh=font.getHeight(),bottom=h-40;
         g.setColor(Spread.tile[app.book.theme]);g.fillRoundRect(3,5,w-6,h-10,15,15);
         g.setColor(Spread.accents[app.book.theme]);g.drawRoundRect(3,5,w-7,h-11,15,15);
+        boolean book=app.book.grimoire;
+        if(book){
+            g.setColor(0xf6e6c1);g.fillRoundRect(4,6,w-8,h-12,12,12);
+            g.setColor(0xdac297);
+            for(int i=10;i<h-12;i+=5){
+                int a=12+(i*37)%(w-44);
+                g.drawLine(a,i,a+9,i);
+            }
+            g.drawLine(6,12,6,h-12);
+            g.setColor(0x743c27);
+            g.drawLine(16,15+fh,w-16,15+fh);
+            g.fillRect(w-27,5,11,15);
+            g.fillTriangle(w-27,19,w-22,19,w-27,26);
+            g.fillTriangle(w-17,19,w-22,19,w-17,26);
+        }
         if(panelText==null){
         String label="Carte",body=Cards.description(code);
         if(app.kind==7)body=Spread.answer(code)+body;
+        if(tab==0&&!app.browsing&&app.entry!=null){
+            int extra=app.entry.detail(app.pos);
+            if(extra>=0)body="Éclairage · "+Cards.name(extra/2)+((extra&1)==0?" (endroit)":" (envers)")+"\n"+Cards.description(extra)+"\n\n"+Cards.name(code/2)+" · carte initiale\n"+body;
+        }
         if(tab==1){label="Ensemble";body=Spread.global(app.last,app.kind);}
         if(tab>=2){
             int[] path=Spread.paths(app.kind)[tab-2];
@@ -229,21 +257,24 @@ final class Reading extends Canvas {
         panelText=body;panelTitle=label;
         }
         String label=panelTitle,body=panelText;
-        if(font.stringWidth(label)<w-96)Ornament.corners(g,10,w-11,9,Spread.accents[app.book.theme]);
+        if(book && tab==0)label=Cards.name(code/2);
+        if(font.stringWidth(label)<w-96)Ornament.corners(g,10,w-11,9,book?0x743c27:Spread.accents[app.book.theme]);
+        if(book)g.setColor(0x482819);
         g.drawString(label,w/2,12,top);
         int start=18+fh;
-        g.clipRect(6,start,w-12,bottom-start);
-        g.setColor(Spread.ink[app.book.theme]);
+        leafHeight=Math.max(1,(bottom-start)/fh)*fh;
+        g.clipRect(6,start,w-12,book?leafHeight:bottom-start);
+        g.setColor(book?0x482819:Spread.ink[app.book.theme]);
         int end=wrap(g,body,start-scroll);
         limit=Math.max(0,end+scroll-bottom+3);
         g.setClip(0,0,w,h);
-        if(limit>0)g.fillRect(w-9,start+(bottom-start-14)*scroll/limit,2,14);
+        if(book)limit=Math.max(0,(end+scroll-start-1)/leafHeight)*leafHeight;
+        else if(limit>0)g.fillRect(w-9,start+(bottom-start-14)*scroll/limit,2,14);
         g.setColor(Spread.sky[app.book.theme]);g.fillRoundRect(8,bottom,w-16,32,8,8);
         g.setColor(Spread.accents[app.book.theme]);
-        if(tabs()>1){
-            g.drawString("<",27,bottom+5,top);g.drawString(">",w-27,bottom+5,top);
-        }
-        g.drawString("Fermer",w/2,bottom+5,top);
+        if(tabs()>1||book&&scroll>0)g.drawString("<",27,bottom+5,top);
+        if(tabs()>1||book&&scroll<limit)g.drawString(">",w-27,bottom+5,top);
+        g.drawString(book?"Fermer · "+(1+scroll/leafHeight)+"/"+(1+limit/leafHeight):"Fermer",w/2,bottom+5,top);
     }
 
     private int barTop() { return getHeight()-Math.max(36,font.getHeight()+16); }
@@ -260,6 +291,7 @@ final class Reading extends Canvas {
     private int hit(int x,int y) {
         if (setup || y<barTop()+3 || y>=getHeight()-3 || x<3 || x>=getWidth()-3) return 0;
         if(app.browsing)return x<getWidth()/2?1:2;
+        if(!app.readOnly()&&x>=getWidth()-88)return 2;
         return 1;
     }
 
@@ -279,7 +311,7 @@ final class Reading extends Canvas {
     }
 
     protected void pointerDragged(int x,int y) {
-        if(scrolling && panel){move(startY-y);startY=y;}
+        if(scrolling && panel){if(!app.book.grimoire)move(startY-y);startY=y;}
         else if(scrolling && app.multi() && fromX>=getWidth()-32){
             drawer=Math.min(80,Math.max(0,fromX-x));repaint();
         }
@@ -291,9 +323,10 @@ final class Reading extends Canvas {
         int dx=x-fromX,dy=y-fromY;
         boolean tap=Math.abs(dx)<10 && Math.abs(dy)<10;
         if(panel){
-            if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy))open(tab+(dx<0?1:-1));
+            if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy))turn(dx<0?1:-1);
+            else if(app.book.grimoire&&Math.abs(dy)>40)turn(dy<0?1:-1);
             else if(tap && y>=getHeight()-40){
-                if(tabs()>1 && (x<60 || x>getWidth()-60))open(tab+(x<60?-1:1));
+                if((tabs()>1||app.book.grimoire) && (x<60 || x>getWidth()-60))turn(x<60?-1:1);
                 else dismiss();
             }
             return;
@@ -315,6 +348,7 @@ final class Reading extends Canvas {
         if (!tap || action!=hit(x,y)) return;
         if(app.browsing)app.step(action==1?-1:1);
         else if(app.readOnly())app.note();
+        else if(action==2)app.clarify();
         else app.restartReading();
     }
 
@@ -355,7 +389,8 @@ final class Reading extends Canvas {
     private void navigate(int key, boolean repeat) {
         int action=getGameAction(key);
         if(!repeat && action==FIRE){if(!dismiss())open(0);return;}
-        if(panel && (action==LEFT||action==RIGHT)){if(!repeat)open(tab+(action==LEFT?-1:1));return;}
+        if(panel && (action==LEFT||action==RIGHT)){if(!repeat)turn(action==LEFT?-1:1);return;}
+        if(panel && app.book.grimoire && (action==UP||action==DOWN)){turn(action==UP?-1:1);return;}
         if (action==UP) move(-font.getHeight());
         if (action==DOWN) move(font.getHeight());
         if (!repeat && action==LEFT) app.step(-1);

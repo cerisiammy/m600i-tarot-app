@@ -5,6 +5,28 @@ final class Ornament {
     static final String[] names={"Lune et pavots","Soleil et roses","Papillon et lis","Ombelles et feuilles",
         "Iris et volutes","Girolles et mousse","Lierre et abeille","Étoiles et rosace"};
 
+    static final String[] frames={"Lierre","Astres","Losanges","Sans cadre"};
+    static void frame(Graphics g,int w,int margin,int y,int h,int theme,int style){
+        if(style==0){ivy(g,w,margin,y,h,theme);return;}
+        if(style==3||margin<10)return;
+        for(int side=0;side<2;side++){
+            int x=side==0?margin/2:w-1-margin/2;
+            g.setColor(Spread.line[theme]);
+            g.drawLine(x,y+3,x,y+h-4);
+            for(int j=13;j<h-7;j+=26){
+                int a=y+j;
+                g.setColor(Spread.accents[theme]);
+                if(style==1){
+                    g.drawArc(x-4,a-4,8,8,0,360);
+                    g.drawLine(x-3,a+9,x+3,a+9);
+                    g.drawLine(x,a+5,x,a+13);
+                }else{
+                    g.drawLine(x,a-8,x+4,a);g.drawLine(x+4,a,x,a+8);
+                    g.drawLine(x,a+8,x-4,a);g.drawLine(x-4,a,x,a-8);
+                }
+            }
+        }
+    }
     private static void leaf(Graphics g,int x,int y,int dx,int dy){
         int mx=x+dx/2,my=y+dy/2,u=dy/4,v=-dx/4;
         g.fillTriangle(x,y,mx+u,my+v,x+dx,y+dy);
