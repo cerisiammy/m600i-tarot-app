@@ -1,0 +1,139 @@
+import java.io.*;
+import java.util.Vector;
+import javax.microedition.rms.*;
+
+final class Book {
+    boolean major,reverse=true,eco;
+    int theme=4,back;
+    boolean sequence;
+    String name="",birth="",hour="",place="",song="";
+    final boolean[] stars=new boolean[78];
+    final Vector history=new Vector();
+    boolean safe=true;
+    boolean hasMusic;
+    String[] songs=new String[0];
+
+    static final class Entry {
+        int key,kind;
+        long at;
+        byte[] cards;
+        String note="";
+        Entry(int k,byte[] data){
+            kind=k;at=System.currentTimeMillis();cards=data;
+        }
+        byte[] encode()throws IOException{
+            ByteArrayOutputStream buf=new ByteArrayOutputStream();
+            DataOutputStream d=new DataOutputStream(buf);
+            d.writeByte(1);d.writeByte(kind);d.writeLong(at);d.write(cards);d.writeUTF(note);
+            d.close();return buf.toByteArray();
+        }
+        static Entry decode(int key,byte[] raw)throws IOException{
+            DataInputStream d=new DataInputStream(new ByteArrayInputStream(raw));
+            if(d.readUnsignedByte()!=1)throw new IOException();
+            int k=d.readUnsignedByte();
+            if(k>=Spread.names.length)throw new IOException();
+            Entry e=new Entry(k,new byte[1+Spread.roles[k].length]);
+            e.at=d.readLong();e.key=key;d.readFully(e.cards);e.note=d.readUTF();
+            if(!Deck.valid(e.cards))throw new IOException();
+            return e;
+        }
+    }
+
+    void tracks(){
+        try{
+            InputStream raw=getClass().getResourceAsStream("/songs.bin");
+            if(raw==null)return;
+            DataInputStream d=new DataInputStream(raw);
+            try {
+                String[] list=new String[d.readUnsignedByte()];
+                for(int i=0;i<list.length;i++)list[i]=d.readUTF();
+                songs=list;hasMusic=list.length>0;
+            }finally{d.close();}
+        }catch(IOException ignored){}
+    }
+    int nextTrack(){return songs.length==0?0:(track()+1)%songs.length;}
+    int track(){
+        for(int i=0;i<songs.length;i++)if(song.equals(songs[i]))return i;
+        return 0;
+    }
+    void preferences(boolean write)throws Exception{
+        RecordStore rs=RecordStore.openRecordStore("TarotPrefs1",true);
+        try {
+            if(write){
+                if(!safe)throw new IOException();
+                ByteArrayOutputStream buf=new ByteArrayOutputStream();
+                DataOutputStream d=new DataOutputStream(buf);
+                d.writeByte(1);d.writeBoolean(major);d.writeBoolean(reverse);d.writeBoolean(eco);
+                d.writeByte(theme);d.writeByte(back);
+                d.writeUTF(name);d.writeUTF(birth);d.writeUTF(hour);d.writeUTF(place);d.writeUTF(song);
+                for(int i=0;i<78;i++)d.writeBoolean(stars[i]);
+                d.writeBoolean(sequence);
+                d.close();byte[] raw=buf.toByteArray();
+                if(rs.getNumRecords()==0)rs.addRecord(raw,0,raw.length);
+                else rs.setRecord(1,raw,0,raw.length);
+            }else if(rs.getNumRecords()>0){
+                DataInputStream d=new DataInputStream(new ByteArrayInputStream(rs.getRecord(1)));
+                if(d.readUnsignedByte()!=1)throw new IOException();
+                major=d.readBoolean();reverse=d.readBoolean();eco=d.readBoolean();
+                theme=d.readUnsignedByte()%Spread.themes.length;back=d.readUnsignedByte()%4;
+                name=d.readUTF();birth=d.readUTF();hour=d.readUTF();place=d.readUTF();song=d.readUTF();
+                for(int i=0;i<78;i++)stars[i]=d.readBoolean();
+                sequence=d.available()>0 && d.readBoolean();
+            }
+        }finally{rs.closeRecordStore();}
+    }
+    Entry at(int index){return (Entry)history.elementAt(index);}
+    Entry today(){
+        String day=Almanac.date(System.currentTimeMillis(),false);
+        for(int i=0;i<history.size();i++){
+            Entry e=at(i);
+            if(e.kind==8 && day.equals(Almanac.date(e.at,false)))return e;
+        }
+        return null;
+    }
+    void load()throws Exception{
+        RecordStore rs=RecordStore.openRecordStore("TarotLog1",true);
+        try{
+            RecordEnumeration en=rs.enumerateRecords(null,null,false);
+            try{
+                while(en.hasNextElement()){
+                    int id=en.nextRecordId();
+                    Entry e=Entry.decode(id,rs.getRecord(id));
+                    int n=history.size();
+                    while(n>0 && at(n-1).key<id)n--;
+                    history.insertElementAt(e,n);
+                }
+            }finally{en.destroy();}
+        }finally{rs.closeRecordStore();}
+    }
+    void save(Entry e)throws Exception{
+        byte[] raw=e.encode();
+        RecordStore rs=RecordStore.openRecordStore("TarotLog1",true);
+        try{
+            if(e.key==0){
+                e.key=rs.addRecord(raw,0,raw.length);
+                if(!history.contains(e))history.insertElementAt(e,0);
+            }else rs.setRecord(e.key,raw,0,raw.length);
+        }finally{rs.closeRecordStore();}
+    }
+    String stats(){
+        int[] counts=new int[78];
+        int total=0,rev=0;
+        for(int i=0;i<history.size();i++){
+            byte[] cards=at(i).cards;
+            for(int j=1;j<cards.length;j++){
+                counts[(cards[j]&255)/2]++;total++;rev+=cards[j]&1;
+            }
+        }
+        StringBuffer s=new StringBuffer();
+        s.append(history.size()).append(" tirages • ").append(total).append(" cartes\nÀ l’endroit : ").append(total-rev).append("\nÀ l’envers : ").append(rev).append("\n");
+        for(int n=0;n<78;n++){
+            int best=0;
+            for(int i=1;i<78;i++)if(counts[i]>counts[best])best=i;
+            if(counts[best]==0)break;
+            s.append("\n").append(Cards.name(best)).append(" : ").append(counts[best]);
+            counts[best]=0;
+        }
+        return s.toString();
+    }
+}
