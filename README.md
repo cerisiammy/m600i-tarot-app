@@ -4,7 +4,7 @@ MIDlet hors ligne, MIDP 2.0 et CLDC 1.1. Les 78 cartes reprennent les noms et l�
 
 ## Contenu du dépôt
 
-La version 0.7.0 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
+La version 0.8.0 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
 
 ### Préparer une compilation locale
 
@@ -37,7 +37,7 @@ La version Tarot-Lite.jar avec son JAD propose les mêmes tirages et les effets 
 
 Dans Nouveau tirage, choisir une, trois ou cinq cartes, la croix, la croix celtique à dix cartes, la lecture sentimentale ou professionnelle ou la réponse oui/non. Les lectures sont symboliques. Le oui/non combine sens et thème de la carte. Plus → Thèmes permet de limiter le jeu aux 22 majeurs, de désactiver les cartes inversées et de choisir indépendamment une palette et un dos Art nouveau. Les menus natifs gardent les couleurs UIQ.
 
-Après la lune et le mélange, toucher un dos ou utiliser les touches 1 à 3, ou les flèches et la validation. Répéter pour chaque position. Un tirage interrompu avant le dernier choix ne remplace pas le précédent. Le mode économie coupe le son, la pause lunaire et les animations. Il conserve le choix des cartes.
+Après la lune et le mélange, glisser sur les dos puis relâcher sur la carte choisie ou utiliser les touches 1 à 7, ou les flèches et la validation. Répéter pour chaque position. Un tirage interrompu avant le dernier choix ne remplace pas le précédent. Le mode économie coupe le son, la pause lunaire et les animations. Il conserve le choix des cartes.
 
 - Toucher la carte ou choisir Lire pour ouvrir le panneau. Le texte défile verticalement. Fermer ramène à la carte.
 - À plusieurs cartes, tirer la languette droite vers le centre ou choisir Ensemble. Les flèches ou un glissement horizontal parcourent la synthèse, les lignes, les diagonales des croix et le détail. Vue d’ensemble montre les positions numérotées. Toucher une position pour lire sa carte. Les axes renvoient à ces numéros.
@@ -84,6 +84,8 @@ Déposer les MP3 fournis dans le dossier music à côté de build.cmd puis recom
 
 ## Historique
 
+- 0.8.0 — L’accueil est demandé avant le démarrage audio. Les images temporaires sont libérées à la fin du tirage. Sélection au stylet ou au clavier parmi sept dos en éventail. Clarifier ajoute une carte distincte par position au tirage courant et conserve son interprétation dans le journal. Éclairage permet de la relire. Dans Plus → Thèmes, choisir Lierre, Astres, Losanges ou Sans cadre et activer Lecture grimoire pour feuilleter les interprétations sur parchemin avec les flèches ou par glissement.
+  - Tests PC des deux éditions avec simulation des gestes, de la pagination, des clarifications, de la persistance RMS et de l’audio. KEmulator à 240 × 320 sur Lite pour le cadre Astres, la lune, la sélection par glissement et la réouverture du même éclairage. Les numéros de sélection ont été alignés sous les cartes pour éviter les chevauchements. Vitesse, mémoire et audio sur M600i à confirmer.
 - 0.7.0 — Grille des huit tirages et listes paginées aux couleurs du thème. Carte agrandie, frises de lierre dans les marges, étoile à cinq pointes et bouton unique Nouveau tirage. Les 156 lectures proposent des pistes supplémentaires. Retour ferme le panneau avant de remonter vers la carte et la grille. Plus → Quitter → Où retrouver Tarot ? indique le dossier par défaut. Les illustrations, les mesures du texte, la texture lunaire et les icônes du calendrier sont réutilisées. Le délai demandé entre les images du mélange passe de 55 à 42 ms. La pause de réflexion dure toujours six secondes.
 
   Compilation et pré-vérification réussies pour les deux éditions. Tests PC réussis sur 30 000 tirages et remplacements, 156 orientations et lectures, les 64 associations de couleurs et de dos par édition, les raccourcis et les simulations audio. Sur le texte du Mat, 157 mesures au premier rendu puis aucune sur 20 défilements simulés. Aucun nouveau décodage PNG sur 20 réaffichages. Dans KEmulator, édition légère à 240 × 320, contrôle du tirage à une carte, de la bordure, de la lecture du Roi d’Épées et du retour jusqu’à l’accueil. Les mesures de temps sur le téléphone, son bouton physique et le classement de l’icône restent à vérifier.
