@@ -27,6 +27,18 @@ class JournalTest {
     static void check(boolean value){if(!value)throw new AssertionError();}
     public static void main(String[] args)throws Exception{
         Book b=new Book();
+        {
+        Book.Entry e8=new Book.Entry(4,Deck.draw(10));
+        check(Book.Entry.decode(1,e8.encode()).detail(1)==-1);
+        boolean[] seen=new boolean[78];
+        for(int i=1;i<=10;i++)seen[(e8.cards[i]&255)/2]=true;
+        for(int i=1;i<=10;i++){
+            int c=e8.clarify(i,true,false);
+            check(c<44&&c%2==0&&!seen[c/2]&&e8.clarify(i,true,false)==c);
+            seen[c/2]=true;
+            check(Book.Entry.decode(1,e8.encode()).detail(i)==c);
+        }
+        }
         b.tracks();
         boolean lite=args[0].contains("Lite");
         check(lite!=b.hasMusic);
@@ -58,9 +70,9 @@ class JournalTest {
         }
         for(int p=0;p<Spread.themes.length;p++){
             for(int k=0;k<Ornament.names.length;k++){
-            b.theme=p;b.back=k;b.preferences(true);
+            b.frame=k%4;b.grimoire=p%2==0;b.theme=p;b.back=k;b.preferences(true);
             Book other=new Book();other.preferences(false);
-            check(other.theme==p && other.back==k);
+            check(other.theme==p && other.back==k && other.frame==b.frame && other.grimoire==b.grimoire);
             }
         }
         System.out.println("OK "+(Spread.themes.length*Ornament.names.length)+" combinaisons RMS");

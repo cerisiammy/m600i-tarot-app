@@ -36,7 +36,12 @@ class Display {
  void setCurrent(Canvas c){}
  void callSerially(Runnable task){task.run();}
 }
+class Desk {void persist(Canvas c){}}
 class Tarot {
+ Canvas menu;
+ void audioChanged(){}
+ void home(){}
+ Book.Entry entry;
  Display screen=new Display();
  int returns,pos=1;
  Layout overview;
@@ -59,6 +64,8 @@ class Tarot {
  int revealed, count;
  void reveal(Moon source,int n){revealed++;count=n;}
  int shortcut,full,single;
+ int extras;
+ void clarify(){extras++;}
  void restartReading(){full++;}
  void redraw(){single++;}
  void bind(int k){shortcut=k;}
@@ -104,6 +111,13 @@ class Touch {
  }
  static void selection()throws Exception{
    Tarot t=new Tarot(); t.book.eco=true;
+   Deal fan=new Deal(t,new Display(),1);
+   fan.pointerPressed(35,130);fan.pointerDragged(205,130);fan.pointerReleased(205,130);
+   if(!Deck.valid(t.dealt))throw new AssertionError();
+   for(int key='1';key<='7';key++){
+       t.dealt=null;new Deal(t,new Display(),1).keyPressed(key);
+       if(!Deck.valid(t.dealt))throw new AssertionError();
+   }
    for(int k=0;k<9;k++){
      t.kind=k;t.dealt=null;
      int count=Spread.roles[k].length;
@@ -130,6 +144,23 @@ class Touch {
  }
  public static void main(String[] args)throws Exception{
  selection();
+ {
+   Tarot demo=new Tarot();
+   Themes theme=new Themes(demo,new Desk());
+   Graphics ink=new Graphics();
+   for(int f=0;f<4;f++){
+       theme.paint(ink);theme.pointerReleased(200,55);theme.save();
+       if(demo.book.frame!=(f+1)%4)throw new Error();
+   }
+   theme.pointerReleased(160,226);theme.save();
+   if(!demo.book.grimoire)throw new Error();
+   demo.entry=new Book.Entry(0,demo.last);demo.entry.clarify(1,false,true);
+   demo.card();demo.page.open(0);demo.page.paint(ink);
+   if(!ink.footer.startsWith("Fermer · 1/")||!ink.text.startsWith("Éclairage"))throw new Error();
+   demo.page.pointerPressed(215,240);demo.page.pointerReleased(215,240);demo.page.paint(ink);
+   if(!ink.footer.startsWith("Fermer · 2/"))throw new Error(ink.footer);
+   System.out.println("OK frames, grimoire pages and clarification");
+ }
  Graphics effect=new Graphics();
  Glitter.draw(effect,120,100,0);
  if(effect.lines!=12)throw new Error();
@@ -187,23 +218,23 @@ class Touch {
  r.dismiss();
  r.pointerPressed(60,240);r.pointerReleased(60,240);
  r.pointerPressed(190,240);r.pointerReleased(190,240);
- if(t.full!=2||t.single!=0)throw new Error();
+ if(t.full!=1||t.single!=0||t.extras!=1)throw new Error();
  r.pointerPressed(60,140);r.pointerDragged(60,240);r.pointerReleased(60,240);
  r.pointerPressed(60,240);r.pointerReleased(190,240);
  r.pointerPressed(60,240);r.pointerDragged(60,210);r.pointerReleased(60,240);
- if(t.sounds!=5||t.full!=2)throw new Error("drag on redraw");
+ if(t.sounds!=5||t.full!=1||t.extras!=1)throw new Error("drag on redraw");
  int[] keys={'0',' ','+',-50};
  for(int key:keys){
    int before=t.single;
    r.keyPressed(key); r.keyRepeated(key);
-   if(t.single!=before+1 || t.full!=2)throw new Error();
+   if(t.single!=before+1 || t.full!=1)throw new Error();
  }
  r.keyPressed('8');
  if(t.sounds!=10)throw new Error();
  if(t.single!=4)throw new Error();
  System.out.println("OK 0, space, +, Space name, repeat, unrelated key");
  r.configure();r.pointerPressed(60,240);r.pointerReleased(60,240);
- if(t.full!=2||t.single!=4)throw new Error();
+ if(t.full!=1||t.single!=4)throw new Error();
  r.keyPressed(-77);
  r.keyRepeated(-77);
  if(t.shortcut!=0) throw new Error();
@@ -259,7 +290,8 @@ class Graphics {
  void setColor(int c){}
  void setFont(Font f){}
  Font getFont(){return new Font();}
- void drawString(Object... a){}
+ String footer="";
+ void drawString(Object... a){if(a[0].toString().startsWith("Fermer"))footer=a[0].toString();}
  void drawSubstring(Object... a){text=(String)a[0];}
  void fillRect(int... a){}
  void fillRoundRect(int... a){}
