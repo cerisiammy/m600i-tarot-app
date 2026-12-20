@@ -8,6 +8,10 @@ final class Reading extends Canvas {
     private final Font font = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL);
     private final Font bold = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM);
     private Image face;
+    private int targetW,targetH,faceW,faceH,lastId=-1,lastTheme=-1;
+    private String panelText,panelTitle;
+    private static final int[] DX={0,2,9,4,5,0,-5,-4,-9,-2},DY={-9,-3,-3,1,8,4,8,1,-3,-3};
+    boolean configuring(){return setup;}
     private int code, scroll, limit, startY;
     private boolean setup,panel;
     private int tab,fromX,fromY,cardTop,drawer;
@@ -33,10 +37,7 @@ final class Reading extends Canvas {
         setTitle(title);
         code = value;
         scroll = limit = 0;
-        face = null;
-        try { face = illustrate(code / 2); }
-        catch (IOException e) { /* Lecture texte disponible sans image. */ }
-        catch (IllegalArgumentException e) { /* PNG non reconnu. */ }
+        if(lastId!=code/2 || lastTheme!=app.book.theme)face=null;
         repaint();
     }
 
@@ -72,16 +73,74 @@ final class Reading extends Canvas {
         return out;
     }
 
+    // Une ligne à la fois pour éviter un second tampon de la taille de l’écran.
+    private void prepare(int w,int h){
+        if(face!=null && targetW==w && targetH==h)return;
+        face=null;targetW=faceW=w;targetH=faceH=h;
+        int id=code/2,rank=(id-22)%14,suit=22+(id-22)/14;
+        try{
+            Image out=Image.createImage(w,h);
+            Graphics g=out.getGraphics();
+            g.setColor(Spread.sky[app.book.theme]);g.fillRect(0,0,w,h);
+            if(id<22||rank==0||rank>=10){
+                int pic=id<22?id:rank==0?suit:26+rank-10;
+                Image src=Image.createImage("/art/"+pic+".png");
+                int sw=src.getWidth(),sh=src.getHeight();
+                int[] raw=new int[sw],line=new int[w],sourceX=new int[w];
+                for(int x=0;x<w;x++)sourceX[x]=x*sw/w;
+                int previous=-1;
+                for(int y=0;y<h;y++){
+                    int sy=y*sh/h;
+                    if(sy!=previous){
+                        src.getRGB(raw,0,sw,0,sy,sw,1);
+                        for(int x=0;x<w;x++)line[x]=raw[sourceX[x]];
+                        previous=sy;
+                    }
+                    g.drawRGB(line,0,w,0,y,w,1,true);
+                }
+                if(id>=22 && rank>=10)g.drawImage(Image.createImage("/art/s"+suit+".png"),w-16,4,Graphics.TOP|Graphics.HCENTER);
+            }else{
+                Image pip=Image.createImage("/art/s"+suit+".png");
+                int count=rank+1,rows=(count+2)/3;
+                for(int r=0;r<rows;r++){
+                    int cols=count/rows+(r<count%rows?1:0);
+                    for(int c=0;c<cols;c++)
+                        g.drawImage(pip,(2*c+1)*w/(2*cols),(2*r+1)*h/(2*rows)-pip.getHeight()/2,Graphics.TOP|Graphics.HCENTER);
+                }
+            }
+            g.setColor(Spread.accents[app.book.theme]);g.drawRoundRect(0,0,w-1,h-1,8,8);
+            face=out;lastId=id;lastTheme=app.book.theme;
+        }catch(IOException ignored){}
+        catch(OutOfMemoryError low){
+            try{face=illustrate(id);faceW=92;faceH=116;lastId=id;lastTheme=app.book.theme;}catch(IOException ignored){}catch(OutOfMemoryError ignored){}
+        }
+    }
+
+    private final int[] breaks=new int[96];
+    private int lines,cachedWidth;
+    private String cachedText;
     private int wrap(Graphics g, String s, int y) {
         int p = 0;
+        int line=0;
+        if(cachedText!=s||cachedWidth!=getWidth()){
+            cachedText=s;cachedWidth=getWidth();lines=0;
+        }
         while (p<s.length()) {
+            if(line<lines){
+                int stop=breaks[line++];
+                if(y+font.getHeight()>=0 && y<getHeight())g.drawSubstring(s,p,stop-p,9,y,Graphics.TOP|Graphics.LEFT);
+                y+=font.getHeight();p=stop;
+                while(p<s.length()&&s.charAt(p)==' ')p++;
+                continue;
+            }
             int end = p+1;
             while (end<s.length() && font.substringWidth(s,p,end+1-p)<=getWidth()-20) end++;
             if (end<s.length()) {
                 int space = s.lastIndexOf(' ',end);
                 if (space>p) end=space;
             }
-            g.drawSubstring(s,p,end-p,9,y,Graphics.TOP|Graphics.LEFT);
+            if(line<breaks.length){breaks[line++]=end;lines=line;}
+            if(y+font.getHeight()>=0 && y<getHeight())g.drawSubstring(s,p,end-p,9,y,Graphics.TOP|Graphics.LEFT);
             y+=font.getHeight();
             p=end;
             while (p<s.length() && s.charAt(p)==' ') p++;
@@ -101,25 +160,25 @@ final class Reading extends Canvas {
             glitter.paint(g,this);
             return;
         }
+        if(panel){drawPanel(g);glitter.paint(g,this);return;}
         int y=3;
         g.setFont(bold);
         String name=Cards.name(code/2);
-        if (bold.stringWidth(name)>getWidth()-6) g.setFont(font);
+        if (bold.stringWidth(name)>getWidth()-62) g.setFont(font);
         g.drawString(name,x,y,top);
         y+=g.getFont().getHeight()+2;
         cardTop=y;
         boolean reversed=(code&1)!=0;
-        if (face!=null) {
-            g.drawRegion(face,0,0,92,116,reversed ? Sprite.TRANS_ROT180 : Sprite.TRANS_NONE,x,y,top);
-            y+=119;
-        }
-        g.setColor(Spread.accents[app.book.theme]);
-        g.setFont(font);
-        g.drawString(reversed ? "À l’envers" : "À l’endroit",x,y,top);
-        g.setColor(Spread.ink[app.book.theme]);
         int bottom=barTop();
-        if(y+2*font.getHeight()<bottom)g.drawString("Toucher pour lire",x,y+font.getHeight()+1,top);
-        star(g,25,cardTop+28,app.book.stars[code/2]);
+        int fh=Math.max(50,bottom-y-font.getHeight()-4);
+        int fw=Math.min(getWidth()-(app.multi()?56:32),fh*80/84);
+        prepare(fw,fh);
+        if(!app.multi())Ornament.ivy(g,getWidth(),(getWidth()-faceW)/2,y,fh,app.book.theme);
+        if(face!=null)g.drawRegion(face,0,0,faceW,faceH,reversed?Sprite.TRANS_ROT180:Sprite.TRANS_NONE,x,y,top);
+        y+=fh+2;
+        g.setColor(Spread.accents[app.book.theme]);g.setFont(font);
+        g.drawString(reversed?"À l’envers":"À l’endroit",x,y,top);
+        star(g,15,12,app.book.stars[code/2]);
         if(app.multi()){
             g.setColor(Spread.accents[app.book.theme]);
             g.fillRoundRect(getWidth()-28-drawer,cardTop+16,35+drawer,70,12,12);
@@ -132,33 +191,33 @@ final class Reading extends Canvas {
         }else if(app.readOnly()){
             button(g,1,3,getWidth()-6,"Notes");
         }else{
-            button(g,1,3,split()-5,"Nouveau tirage");
-            button(g,2,split()+2,getWidth()-split()-5,"Retirer");
+            button(g,1,3,getWidth()-6,"Nouveau tirage");
         }
-        if(panel)drawPanel(g);
+
         glitter.paint(g,this);
     }
 
     private void star(Graphics g,int x,int y,boolean active){
-        int[] dx={0,4,13,6,8,0,-8,-6,-13,-4},dy={-13,-4,-4,2,11,6,11,2,-4,-4};
+        int[] dx=DX,dy=DY;
         for(int i=0;i<10;i++){
             int j=(i+1)%10;
             g.setColor(active?Spread.accents[app.book.theme]:Spread.ink[app.book.theme]);
             if(active)g.fillTriangle(x,y,x+dx[i],y+dy[i],x+dx[j],y+dy[j]);
             g.drawLine(x+dx[i],y+dy[i],x+dx[j],y+dy[j]);
-            if(i%2==0)g.fillArc(x+dx[i]-2,y+dy[i]-2,5,5,0,360);
+
         }
     }
 
     private int tabs(){return app.multi()?2+Spread.paths(app.kind).length:1;}
-    void open(int n){panel=true;tab=(n+tabs())%tabs();scroll=limit=drawer=0;repaint();}
-    boolean dismiss(){if(!panel)return false;panel=false;scroll=limit=0;repaint();return true;}
+    void open(int n){panelText=null;panel=true;tab=(n+tabs())%tabs();scroll=limit=drawer=0;repaint();}
+    boolean dismiss(){if(!panel)return false;panel=false;scroll=limit=0;repaint();app.closeOverviewPanel();return true;}
     private void drawPanel(Graphics g){
         int w=getWidth(),h=getHeight(),top=Graphics.TOP|Graphics.HCENTER;
         int fh=font.getHeight(),bottom=h-40;
         g.setColor(Spread.tile[app.book.theme]);g.fillRoundRect(3,5,w-6,h-10,15,15);
         g.setColor(Spread.accents[app.book.theme]);g.drawRoundRect(3,5,w-7,h-11,15,15);
-        String label="Carte",body=Cards.meaning[code];
+        if(panelText==null){
+        String label="Carte",body=Cards.description(code);
         if(app.kind==7)body=Spread.answer(code)+body;
         if(tab==1){label="Ensemble";body=Spread.global(app.last,app.kind);}
         if(tab>=2){
@@ -167,6 +226,10 @@ final class Reading extends Canvas {
             for(int i=0;i<path.length;i++)label+=(i==0?" ":"-")+path[i];
             body=Spread.axis(app.last,path);
         }
+        panelText=body;panelTitle=label;
+        }
+        String label=panelTitle,body=panelText;
+        if(font.stringWidth(label)<w-96)Ornament.corners(g,10,w-11,9,Spread.accents[app.book.theme]);
         g.drawString(label,w/2,12,top);
         int start=18+fh;
         g.clipRect(6,start,w-12,bottom-start);
@@ -184,9 +247,7 @@ final class Reading extends Canvas {
     }
 
     private int barTop() { return getHeight()-Math.max(36,font.getHeight()+16); }
-    private int split() {
-        return (getWidth()+font.stringWidth("Nouveau tirage")-font.stringWidth("Retirer"))/2;
-    }
+
 
     private void button(Graphics g,int id,int left,int width,String label) {
         int y=barTop()+3, h=getHeight()-y-3;
@@ -199,9 +260,7 @@ final class Reading extends Canvas {
     private int hit(int x,int y) {
         if (setup || y<barTop()+3 || y>=getHeight()-3 || x<3 || x>=getWidth()-3) return 0;
         if(app.browsing)return x<getWidth()/2?1:2;
-        if(app.readOnly())return 1;
-        if (x<split()-2) return 1;
-        return x>=split()+2 ? 2 : 0;
+        return 1;
     }
 
     private void move(int delta) {
@@ -242,9 +301,9 @@ final class Reading extends Canvas {
         drawer=0;
         if(scrolling){
             scrolling=false;repaint();
-            if(tap && x<49 && Math.abs(y-cardTop-28)<24){app.favorite();return;}
+            if(tap && x<33 && y<32){app.favorite();return;}
             if(app.multi() && fromX>=getWidth()-32 && (dx< -15 || tap)){open(1);return;}
-            if(tap && Math.abs(x-getWidth()/2)<=52 && y>=cardTop && y<barTop()){open(0);return;}
+            if(tap && Math.abs(x-getWidth()/2)<=Math.max(52,faceW/2) && y>=cardTop && y<barTop()){open(0);return;}
             if(Math.abs(dx)>50 && Math.abs(dy)<30)app.step(dx<0?1:-1);
             return;
         }
@@ -253,15 +312,14 @@ final class Reading extends Canvas {
         scrolling=false;
         if (action==0) return;
         repaint();
-        if (action!=hit(x,y)) return;
+        if (!tap || action!=hit(x,y)) return;
         if(app.browsing)app.step(action==1?-1:1);
         else if(app.readOnly())app.note();
-        else if (action==1) app.restartReading();
-        else app.redraw();
+        else app.restartReading();
     }
 
     protected void keyPressed(int key){
-        if(key==-11){app.backKey(this);return;}
+        if(key==-11||key==-7){app.backKey(this);return;}
         
         app.sparkle();
         if (setup) {
@@ -291,7 +349,7 @@ final class Reading extends Canvas {
     }
 
     protected void keyRepeated(int key) {
-        if (key!=-11 && !setup && !isShortcut(key)) navigate(key,true);
+        if (key!=-11 && key!=-7 && !setup && !isShortcut(key)) navigate(key,true);
     }
 
     private void navigate(int key, boolean repeat) {

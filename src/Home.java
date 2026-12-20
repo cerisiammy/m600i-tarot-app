@@ -79,6 +79,7 @@ final class Home extends Canvas {
         g.setColor(Spread.line[t]);
         for(int i=1;i<30;i++)g.fillRect((i*71)%w,(i*i*13)%top(),1,1);
         g.setColor(gold);
+        Ornament.corners(g,8,w-9,6,gold);
         moon(g,half-52,top()/2,sky);star(g,half+56,top()/2,4);
         label(g,page==0?"T A R O T":"Options",bold,half+3,top()/2,84);
         for(int i=0;i<9;i++){

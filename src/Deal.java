@@ -20,7 +20,7 @@ final class Deal extends Canvas implements Runnable {
         this.app=app;this.display=display;
         pool=Deck.shuffle(app.book.major,app.book.reverse);
         cards=new byte[count+1];cards[0]=1;
-        try{back=Image.createImage("/art/back"+app.book.back+".png");}catch(IOException ignored){}
+        try{back=Ornament.back(app.book.back);}catch(IOException ignored){}
         setTitle(Spread.names[app.kind]);
         frame=app.book.eco?10:0;
     }
@@ -37,7 +37,7 @@ final class Deal extends Canvas implements Runnable {
     }
     private void tick(){
             while(!closed){
-                try{Thread.sleep(55);}catch(InterruptedException e){return;}
+                try{Thread.sleep(42);}catch(InterruptedException e){return;}
                 synchronized(this){
                     if(Thread.currentThread()!=timer)return;
                     if(waiting)continue;
@@ -98,6 +98,7 @@ final class Deal extends Canvas implements Runnable {
         g.setColor(Spread.sky[app.book.theme]);g.fillRect(0,0,w,getHeight());
         g.setFont(font);g.setColor(Spread.accents[app.book.theme]);
         g.drawString(pos+" / "+(cards.length-1)+"   "+Spread.roles[app.kind][pos-1],x,8,center);
+        Ornament.corners(g,5,w-6,4,Spread.line[app.book.theme]);
         if(frame<10){
             for(int i=0;i<3;i++){
                 int dx=(i-1)*(frame%5)*15;
@@ -130,7 +131,7 @@ final class Deal extends Canvas implements Runnable {
         pressed=-1;
     }
     protected void keyPressed(int key){
-        if(key==-11){app.backKey(this);return;}
+        if(key==-11||key==-7){app.backKey(this);return;}
         
         if(frame!=10)return;
         if(key>='1'&&key<='3'){pick(key-'1');return;}

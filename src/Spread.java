@@ -8,7 +8,7 @@ final class Spread {
         {"Ton besoin","Le lien","Un pas vers l’autre"},
         {"Compétence","Défi","Action concrète"},{"Réponse"},{"Aujourd’hui"}
     };
-    static final String[] themes={"Nuit étoilée","Éclipse","Forêt mystique","Grimoire ancien",
+    static final String[] themes={"Minuit et or","Grenat et pêche","Sapin et miel","Cacao et ambre",
         "Crème et sépia","Sépia et crème","Sauge et olive","Indigo et ivoire"};
     static final int[] sky={0x10182d,0x331923,0x092e2c,0x352923,0xffefd3,0x503223,0xe6e7d4,0x222954};
     static final int[] accents={0xf2ce92,0xffc7aa,0xe8ce92,0xf0cd91,0x66391e,0xffefd3,0x374923,0xffe6bc};

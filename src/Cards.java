@@ -16,6 +16,79 @@ final class Cards {
         return rank[i % 14] + suit[i / 14];
     }
 
+    private static final String[] reflection={
+        "Le baluchon du Mat contient peu de choses. Qu’emporterais-tu si tu pouvais partir demain ?",
+        "Avant de tout quitter, distingue ce que tu désires rejoindre de ce que tu cherches à fuir.",
+        "Sur la table du Bateleur, chaque objet a son usage. Quel outil déjà en ta possession peux-tu essayer aujourd’hui ?",
+        "Trop de pistes ouvertes dispersent ton attention. Choisis une seule expérience et fixe un moment pour en regarder le résultat.",
+        "Le livre ouvert sur ses genoux suggère une lecture patiente. Quelle phrase te revient quand tu laisses retomber le bruit ?",
+        "Une histoire incomplète peut nourrir bien des scénarios. Quelle question pourrais-tu poser sans accuser ?",
+        "L’Impératrice relie la pensée à la création. Donne à ton idée un premier contour, même aussi simple qu’un croquis.",
+        "À qui essaies-tu de plaire en retouchant chaque détail ? Garde une première version pour toi.",
+        "L’Empereur protège un territoire. Quelle règle rendrait tes prochaines décisions plus simples ?",
+        "Une limite utile hier peut gêner aujourd’hui. Essaie de déléguer une décision sans en imposer le résultat.",
+        "Le Pape transmet une expérience. Quel conseil reçu pourrais-tu maintenant mettre à l’épreuve dans ta vie ?",
+        "Distingue les valeurs que tu as choisies des habitudes que tu as héritées. Laquelle veux-tu encore défendre ?",
+        "Imagine le lendemain de chaque décision. Dans quelle version de ta journée te sens-tu le plus fidèle à toi-même ?",
+        "Essaie de nommer ton souhait avant de consulter les autres. Quelle réponse donnerais-tu si personne ne se vexait ?",
+        "Le conducteur rassemble des forces différentes. Donne à ton projet une destination précise et une prochaine étape visible.",
+        "Deux priorités réclament la même énergie. Laquelle pourrait attendre une semaine sans véritable conséquence ?",
+        "La balance invite à appliquer le même critère à chacun. Que déciderais-tu si les rôles étaient échangés ?",
+        "Reviens sur le fait qui a le plus pesé dans ta décision. Que te manque-t-il pour en vérifier le sens ?",
+        "La lanterne éclaire quelques pas. Quel petit fragment du problème peux-tu comprendre aujourd’hui sans tout résoudre ?",
+        "Le silence qui te protégeait pèse peut-être maintenant. À qui pourrais-tu envoyer un premier mot ?",
+        "La roue rappelle que les circonstances changent. Quelle petite préparation t’aiderait à profiter du prochain tournant ?",
+        "Repense à la dernière fois où cette situation s’est présentée. À quel instant pourrais-tu répondre autrement ?",
+        "La main posée sur le lion évoque une présence calme. Nomme ton émotion avant de choisir quoi en faire.",
+        "Observe la façon dont tu te parles quand tu trébuches. Quels mots offrirais-tu à une personne que tu aimes ?",
+        "Depuis sa position inhabituelle, le Pendu voit autrement. Essaie de raconter la situation du point de vue de l’autre.",
+        "Qu’attends-tu en échange de ta patience ? Donne une date à laquelle tu réexamineras cet engagement.",
+        "Une fin libère du temps et de la place. Choisis ce que tu veux conserver de cette expérience pour la prochaine étape.",
+        "Quel geste symbolique pourrait marquer cette transition ? Ranger un objet ou écrire une lettre peut suffire.",
+        "Entre les deux vases circule un même liquide. Comment pourrais-tu faire alterner effort et repos au cours de la journée ?",
+        "Observe le moment précis où la fatigue s’installe. Quel ajustement modeste rendrait ton rythme plus durable ?",
+        "Un plaisir peut aussi devenir une obligation. Que te donne cette habitude et que te demande-t-elle en retour ?",
+        "Repère la liberté que tu viens de retrouver. Quelle décision veux-tu désormais prendre par toi-même ?",
+        "Lorsque la tour s’ouvre, une réalité cachée apparaît. Quelle vérité peux-tu enfin regarder en face ?",
+        "Une conversation repoussée pourrait prévenir une rupture plus brutale. Quel sujet mérite une première phrase ?",
+        "L’eau versée nourrit ce qui grandit encore en silence. Quel geste de soin aimerais-tu répéter demain ?",
+        "Cherche un progrès discret que tu n’aurais pas remarqué il y a un mois. Qui pourrait t’aider à le reconnaître ?",
+        "Au clair de lune, une ombre change de forme. Note séparément ce que tu sais, ce que tu ressens et ce que tu imagines.",
+        "Une peur perd de son poids quand elle devient précise. Quel fait te permettrait de confirmer ou de corriger ton impression ?",
+        "La lumière du Soleil rend les liens visibles. Dis à quelqu’un ce que sa présence a rendu possible.",
+        "Une comparaison éclipse peut-être un plaisir simple. Que savourerais-tu si tu gardais cette journée pour toi ?",
+        "Le son de la trompette réveille une ancienne aspiration. Quel désir laissé de côté mérite une nouvelle réponse ?",
+        "Relis une ancienne décision avec ce que tu savais à l’époque. Quelle leçon peux-tu garder sans prolonger le reproche ?",
+        "La couronne du Monde rassemble les étapes du voyage. Quelle compétence acquise en chemin souhaites-tu transmettre ?",
+        "Définis le signe concret qui te permettra de dire que ce chapitre est terminé. Que reste-t-il réellement à faire ?"
+    };
+    private static final String[] domain={
+        "Les Bâtons parlent de l’élan qui met tes projets en mouvement.",
+        "Les Coupes éclairent les émotions et la manière dont un lien se construit.",
+        "Les Épées attirent ton attention sur les mots employés et les choix qu’ils engagent.",
+        "Les Deniers invitent à regarder les ressources concrètes, le temps et le savoir-faire."
+    };
+    private static final String[] prompt={
+        "Quelle première expérience peux-tu tenter dès cette semaine ?","Quel élément te manque encore pour commencer sereinement ?",
+        "Que pourrais-tu réunir pour que deux possibilités se soutiennent ?","Quelle priorité choisir si tu ne peux plus tout tenir à la fois ?",
+        "Quelle contribution précise proposerais-tu à une autre personne ?","Quelle attente implicite mériterait d’être clarifiée ?",
+        "Quelle habitude donne une base solide à ta situation ?","Qu’est-ce que tu retiens par crainte de perdre tes repères ?",
+        "Quel besoin se cache derrière la tension du moment ?","Quel geste de réparation serait à ta portée ?",
+        "Qui a contribué à cette avancée et comment le reconnaître ?","Quel ancien équilibre ne te convient plus aujourd’hui ?",
+        "Quel critère simple te permettrait de choisir entre les pistes ouvertes ?","Quelle hypothèse est-il temps de vérifier sur le terrain ?",
+        "Quel mouvement peux-tu accompagner sans le brusquer ?","À quelle étape un ralentissement serait-il utile ?",
+        "Quel acquis te donne confiance à l’approche du but ?","Que pourrais-tu partager au lieu de porter seul la suite ?",
+        "Que souhaites-tu garder de ce cycle avant de passer au suivant ?","Quelle responsabilité peux-tu rendre à la personne concernée ?",
+        "Quelle question poserais-tu si tu te donnais le droit de débuter ?","Quel petit essai transformerait une intention en apprentissage ?",
+        "Vers quel objectif veux-tu diriger ton énergie cette semaine ?","Que risques-tu de négliger en gardant cette allure ?",
+        "Quel geste attentionné exprimerait le mieux ta force tranquille ?","Quelle limite protégerait ta disponibilité pour les autres ?",
+        "Comment mettre ton expérience au service d’une décision juste ?","Quel avis différent t’aiderait à assouplir ta position ?"
+    };
+    static String description(int code){
+        if(code<44)return meaning[code]+" "+reflection[code];
+        return meaning[code]+" "+domain[(code-44)/28]+" "+prompt[(code-44)%28];
+    }
+
     // Pour chaque carte, endroit puis envers.
     static final String[] meaning = {
         "Un départ t’attire. Fais un premier pas léger.",

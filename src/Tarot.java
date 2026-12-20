@@ -2,7 +2,7 @@ import javax.microedition.midlet.MIDlet;
 import javax.microedition.lcdui.*;
 import javax.microedition.rms.*;
 
-public final class Tarot extends MIDlet implements Runnable,CommandListener,ItemStateListener {
+public final class Tarot extends MIDlet implements Runnable,CommandListener {
     final Home menu = new Home(this);
     private final Command quit = new Command("Quitter", Command.EXIT, 1);
     private final Command back = new Command("Retour", Command.BACK, 1);
@@ -12,20 +12,20 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
     private Desk desk;
     Book.Entry entry;
     int kind,pos;
-    boolean browsing,archived;
+    boolean browsing,archived,fromLast;
     byte[] last;
     Display screen;
     private Deal deal;
     private final Command read=new Command("Lire",Command.SCREEN,4);
     private final Command favorite=new Command("Favori +/-",Command.SCREEN,5);
     private final Command annotate=new Command("Notes",Command.SCREEN,6);
-    private final Command map=new Command("Disposition",Command.SCREEN,7);
+    private final Command map=new Command("Vue d’ensemble",Command.SCREEN,7);
     private final Command overall=new Command("Ensemble",Command.SCREEN,8);
     private final Command invert=new Command("Retourner",Command.SCREEN,6);
-    private List playerMenu, modes;
+    private Picker playerMenu, modes,exitMenu;
+    private Displayable drawOrigin;
     private Form diagnostic;
 
-    private final Command again = new Command("Retirer", Command.SCREEN, 3);
     Reading page;
     private Moon moon;
     private Sparkle sound;
@@ -38,9 +38,9 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
     private final Levels levels=new Levels();
     private final Command apply=new Command("Enregistrer",Command.OK,1);
     private final Command preview=new Command("Écouter",Command.SCREEN,2);
-    private Form settings;
-    private Gauge bg,fx;
-    private ChoiceGroup effect,mix;
+    private Picker settings;
+    private int bg,fx,effect;
+    private boolean mix;
     private boolean readError;
 
     void sparkle() {
@@ -53,45 +53,45 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
     private boolean fromPlayer;
     private void settings(){
         fromPlayer=playerMenu!=null && screen.getCurrent()==playerMenu;
-        settings=new Form("Volumes et sons");
-        bg=new Gauge("Musique",true,20,levels.music/5);
-        fx=new Gauge("Effets",true,20,levels.effect/5);
-        effect=new ChoiceGroup("Son au toucher",Choice.POPUP,Levels.names,null);
-        effect.setSelectedIndex(levels.choice,true);
-        mix=new ChoiceGroup(null,Choice.MULTIPLE);
-        mix.append("Superposer les sons",null);
-        mix.setSelectedIndex(0,levels.mix);
-        settings.append(bg);
-        settings.append(fx);
-        settings.append(effect);
-        settings.append(mix);
-        settings.append("0 % coupe le son. Sans superposition, la musique a priorité. Écouter peut interrompre la musique.");
-        settings.setItemStateListener(this);
-        itemStateChanged(bg);
-        settings.addCommand(apply);
-        settings.addCommand(preview);
-        settings.addCommand(back);
-        settings.setCommandListener(this);
+        settings=new Picker(this,"Volumes et sons",false,this,back);
+        settings.adjust=true;
+        bg=levels.music;fx=levels.effect;effect=levels.choice;mix=levels.mix;
+        for(int i=0;i<4;i++)settings.append("",null);
+        settings.append("Écouter le son",null);
+        settings.append("Enregistrer",null);
+        soundLabels();
+        settings.addCommand(back);settings.setCommandListener(this);
         screen.setCurrent(settings);
     }
-    public void itemStateChanged(Item item){
-        bg.setLabel("Musique : "+bg.getValue()*5+" %");
-        fx.setLabel("Effets : "+fx.getValue()*5+" %");
+    private void soundLabels(){
+        settings.replace(0,"Musique · "+bg+" %");
+        settings.replace(1,"Effets · "+fx+" %");
+        settings.replace(2,Levels.names[effect]);
+        settings.replace(3,mix?"Superposition · oui":"Superposition · non");
     }
     private void changeSound(Command c){
+        if(c==Picker.select){
+            int n=settings.getSelectedIndex(),d=settings.direction;
+            if(n==0)bg=Math.min(100,Math.max(0,bg+d*5));
+            if(n==1)fx=Math.min(100,Math.max(0,fx+d*5));
+            if(n==2)effect=(effect+Levels.names.length+d)%Levels.names.length;
+            if(n==3)mix=!mix;
+            if(n<4){soundLabels();return;}
+            c=n==4?preview:apply;
+        }
         if(c==preview){
-            if(fx.getValue()==0){warn("Effets à 0 %.",settings);return;}
-            if(!mix.isSelected(0) && music!=null){music.close();music=null;}
-            resetSound(fx.getValue()*5,effect.getSelectedIndex());
+            if(fx==0){warn("Effets à 0 %.",settings);return;}
+            if(!mix && music!=null){music.close();music=null;}
+            resetSound(fx,effect);
             sound.play();
             return;
         }
         boolean saved=true;
         if(c==apply){
-            levels.music=bg.getValue()*5;
-            levels.effect=fx.getValue()*5;
-            levels.choice=effect.getSelectedIndex();
-            levels.mix=mix.isSelected(0);
+            levels.music=bg;
+            levels.effect=fx;
+            levels.choice=effect;
+            levels.mix=mix;
             muted=false;
             try {levels.store(true);readError=false;}
             catch(RecordStoreException e){saved=false;}
@@ -136,7 +136,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
         int index=book.track();
         String state=book.eco?"Économie active":levels.music==0?"Volume à zéro":
             music==null?"Arrêt":music.busy()?levels.music+" %":"Erreur";
-        playerMenu=new List("Musique · "+state,List.IMPLICIT);
+        playerMenu=new Picker(this,"Musique · "+state,false,this,back);
         playerMenu.append("Titre "+(index+1)+"/"+book.songs.length+" · "+book.songs[index],null);
         playerMenu.append(book.sequence?"Mode · Tous les titres":"Mode · Un titre en boucle",null);
         playerMenu.append(book.eco?"Économie active":levels.music==0?"Régler le volume":
@@ -259,6 +259,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
     }
     void draw(int mode){
         if(moon!=null||deal!=null)return;
+        drawOrigin=screen.getCurrent();
         kind=mode;browsing=archived=false;
         int n=Spread.roles[kind].length;
         if(book.eco){choose(n);return;}
@@ -277,7 +278,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
     }
     void dealt(Deal source,byte[] cards){
         if(source!=deal)return;
-        deal=null;
+        deal=null;drawOrigin=null;
         saveAndShow(new Book.Entry(kind,cards));
     }
     void restartReading(){if(!readOnly())draw(kind);}
@@ -309,17 +310,22 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
         card();
     }
     private void clearActions(){
-        Command[] cmds={prev,next,again,read,favorite,annotate,map,overall,invert};
+        Command[] cmds={prev,next,read,favorite,annotate,map,overall,invert};
         for(int i=0;i<cmds.length;i++)page.removeCommand(cmds[i]);
     }
+    Layout overview;
+    void closeOverviewPanel(){
+        if(overview!=null){screen.setCurrent(overview);overview=null;}
+    }
     void card(){
+        overview=null;
         clearActions();
         String caption=browsing?"Bibliothèque":pos+"/"+(last.length-1)+"  "+Spread.roles[kind][pos-1];
         page.showCard(caption,last[pos]&255);
         page.addCommand(read);page.addCommand(favorite);
         if(browsing)page.addCommand(invert);
         else page.addCommand(annotate);
-        if(!readOnly())page.addCommand(again);
+
         if(multi()){page.addCommand(map);page.addCommand(overall);}
         if(browsing || pos<last.length-1)page.addCommand(next);
         if(browsing || pos>1)page.addCommand(prev);
@@ -330,17 +336,31 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
         if(screen.getCurrent()==source)commandAction(back,source);
     }
     void openMenu(int choice){
-        if(choice==14){destroyApp(true);notifyDestroyed();return;}
+        if(choice==14){
+            exitMenu=new Picker(this,"Quitter Tarot ?",false,this,back);
+            exitMenu.append("Rester dans Tarot",null);
+            exitMenu.append("Quitter",null);
+            exitMenu.append("Où retrouver Tarot ?",null);
+            exitMenu.addCommand(back);exitMenu.setCommandListener(this);
+            screen.setCurrent(exitMenu);return;
+        }
         sparkle();
+        fromLast=choice==1;
         if(choice==10)settings();
         else if(choice==11)audioMenu();
         else if(choice==12){
-            clearActions();browsing=archived=false;page.configure();screen.setCurrent(page);
+            clearActions();browsing=archived=false;kind=0;page.configure();screen.setCurrent(page);
         }else desk.main(choice);
     }
 
     public void commandAction(Command c, Displayable d) {
         if (c == quit) { destroyApp(true); notifyDestroyed(); return; }
+        if(d==exitMenu){
+            if(c==back||exitMenu.getSelectedIndex()==0)home();
+            else if(exitMenu.getSelectedIndex()==1){destroyApp(true);notifyDestroyed();}
+            else warn("Menu principal > Outils. Si tu as déplacé Tarot, vérifie Applications. Tu peux aussi modifier un raccourci du menu Activité.",exitMenu);
+            return;
+        }
         if(d==settings){changeSound(c);return;}
         if(d==diagnostic && c==back || d==modes && c==back){audioMenu();return;}
         if(d==modes){
@@ -357,7 +377,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
             int n=playerMenu.getSelectedIndex();
             if(n==0)desk.tracks();
             else if(n==1){
-                modes=new List("Mode de lecture",List.IMPLICIT);
+                modes=new Picker(this,"Mode de lecture",false,this,back);
                 modes.append("Répéter ce titre",null);
                 modes.append("Enchaîner tous les titres",null);
                 modes.setSelectedIndex(book.sequence?1:0,true);
@@ -394,12 +414,16 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener,Item
             if(d==page && page.dismiss())return;
             if(moon!=null){moon.cancel();moon=null;}
             if(deal!=null){deal.cancel();deal=null;}
+            if(drawOrigin!=null && (d instanceof Moon || d instanceof Deal)){
+                Displayable target=drawOrigin;drawOrigin=null;screen.setCurrent(target);return;
+            }
+            if(d==page && kind==8 && !archived){desk.reopenDay();return;}
             if(d==page && browsing){desk.catalogue(desk.onlyStars);return;}
             if(d==page && archived){desk.history();return;}
+            if(d==page && entry!=null && !page.configuring() && !fromLast){desk.main(0);return;}
             home();return;
         }
-        if(c==again)redraw();
-        else if(c==next)step(1);
+        if(c==next)step(1);
         else if(c==prev)step(-1);
         else if(c==read)page.open(0);
         else if(c==overall)page.open(1);

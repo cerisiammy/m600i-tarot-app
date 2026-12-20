@@ -14,9 +14,9 @@ final class Moon extends Canvas implements Runnable {
     private final int count;
     private final Font small=Font.getFont(Font.FACE_SYSTEM,Font.STYLE_PLAIN,Font.SIZE_SMALL);
     private final Font title=Font.getFont(Font.FACE_SYSTEM,Font.STYLE_PLAIN,Font.SIZE_MEDIUM);
-    private final byte[] texture=new byte[10000];
+    private static final byte[] texture=new byte[10000];
     private final int[] pixels=new int[10000];
-    private final int[] half=new int[100];
+    private static final int[] half=new int[100];
     private final Random stars=new Random(600);
     private boolean held,closed,queued;
     private Thread clock;
@@ -26,12 +26,14 @@ final class Moon extends Canvas implements Runnable {
         this.app=app; int t=app.book.theme; SKY=Spread.sky[t]; GOLD=Spread.accents[t]; IVORY=Spread.ink[t]; outline=Spread.line[t];
         this.display=display;
         this.count=count;
+    }
+    static {
         for(int y=0;y<100;y++){
             int v=2*y-99;
             half[y]=(int)Math.sqrt(10000-v*v);
         }
         try {
-            InputStream in=getClass().getResourceAsStream("/art/moon.bin");
+            InputStream in=Moon.class.getResourceAsStream("/art/moon.bin");
             if(in==null) throw new IOException();
             try { new DataInputStream(in).readFully(texture); }
             finally { in.close(); }
@@ -104,7 +106,7 @@ final class Moon extends Canvas implements Runnable {
     }
     protected void pointerReleased(int x,int y){held=false;}
     protected void keyPressed(int key){
-        if(key==-11){app.backKey(this);return;}
+        if(key==-11||key==-7){app.backKey(this);return;}
         app.sparkle();}
 
     // Frontière de l'ombre sur chaque ligne du disque, en virgule fixe.
@@ -179,9 +181,6 @@ final class Moon extends Canvas implements Runnable {
         g.setFont(title.stringWidth(prompt)<w ? title : small);
         g.drawString(prompt,x,textY,anchor);
         g.setFont(small);
-        g.drawString("Maintiens la lune",x,bottom,anchor);
-        g.setColor(IVORY);
-        g.drawString("pour prendre ton temps",x,bottom+small.getHeight(),anchor);
         for(int j=0;j<7;j++) star(g,x-48+j*16,h-10,3,j*72<=f*7?GOLD:outline);
         glitter.paint(g,this);
     }

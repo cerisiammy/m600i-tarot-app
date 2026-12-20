@@ -75,7 +75,7 @@ final class Book {
                 DataInputStream d=new DataInputStream(new ByteArrayInputStream(rs.getRecord(1)));
                 if(d.readUnsignedByte()!=1)throw new IOException();
                 major=d.readBoolean();reverse=d.readBoolean();eco=d.readBoolean();
-                theme=d.readUnsignedByte()%Spread.themes.length;back=d.readUnsignedByte()%4;
+                theme=d.readUnsignedByte()%Spread.themes.length;back=d.readUnsignedByte()%Ornament.names.length;
                 name=d.readUTF();birth=d.readUTF();hour=d.readUTF();place=d.readUTF();song=d.readUTF();
                 for(int i=0;i<78;i++)stars[i]=d.readBoolean();
                 sequence=d.available()>0 && d.readBoolean();
@@ -99,9 +99,12 @@ final class Book {
                 while(en.hasNextElement()){
                     int id=en.nextRecordId();
                     Entry e=Entry.decode(id,rs.getRecord(id));
-                    int n=history.size();
-                    while(n>0 && at(n-1).key<id)n--;
-                    history.insertElementAt(e,n);
+                    int lo=0,hi=history.size();
+                    while(lo<hi){
+                        int mid=(lo+hi)>>>1;
+                        if(at(mid).key>id)lo=mid+1;else hi=mid;
+                    }
+                    history.insertElementAt(e,lo);
                 }
             }finally{en.destroy();}
         }finally{rs.closeRecordStore();}
