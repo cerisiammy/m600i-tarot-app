@@ -57,11 +57,13 @@ class JournalTest {
             check(jar.getEntry("Deal$1.class")!=null);
         }
         for(int p=0;p<Spread.themes.length;p++){
-            b.theme=p;b.back=3;b.preferences(true);
+            for(int k=0;k<Ornament.names.length;k++){
+            b.theme=p;b.back=k;b.preferences(true);
             Book other=new Book();other.preferences(false);
-            check(other.theme==p && other.back==3);
+            check(other.theme==p && other.back==k);
+            }
         }
-        System.out.println("OK "+Spread.themes.length+" palettes RMS");
+        System.out.println("OK "+(Spread.themes.length*Ornament.names.length)+" combinaisons RMS");
         b.major=true;b.reverse=false;b.back=2;b.theme=3;b.stars[77]=true;b.eco=true;
         b.name="Élodie";b.birth="29/02/2000";b.hour="23:59";b.place="Liège";
         if(!lite){
@@ -110,4 +112,5 @@ class JournalTest {
         System.out.println("OK "+args[0]+": 9000 shuffles, 9 layouts, RMS simulation, notes, stars, profile, lunar dates, stats");
     }
 }
+
 

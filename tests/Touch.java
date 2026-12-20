@@ -4,13 +4,18 @@ class Font {
  static Font getFont(int a,int b,int c){return new Font();}
  int getHeight(){return 16;}
  int stringWidth(String s){return s.length()*8;}
- int substringWidth(String s,int a,int b){return b*8;}
+ static int measures;
+ int substringWidth(String s,int a,int b){measures++;return b*8;}
 }
 class Image {
+ static int decodes;
+ int getWidth(){return 80;}
+ int getHeight(){return 84;}
  static Image createImage(Image source,int x,int y,int w,int h,int rotation){return new Image();}
  void getRGB(int[] data,int offset,int stride,int x,int y,int w,int h){}
  static Image createImage(int a,int b){return new Image();}
  static Image createImage(String s)throws IOException{
+   decodes++;
    if(Image.class.getResource(s)==null)throw new AssertionError(s);
    return new Image();
  }
@@ -28,10 +33,15 @@ class Canvas {
  void setTitle(String s){}
 }
 class Display {
+ void setCurrent(Canvas c){}
  void callSerially(Runnable task){task.run();}
 }
 class Tarot {
- int returns;
+ Display screen=new Display();
+ int returns,pos=1;
+ Layout overview;
+ void closeOverviewPanel(){overview=null;}
+ void card(){page.showCard("Carte",last[pos]&255);}
  void backKey(Canvas source){returns++;}
  Reading page=new Reading(this);
  volatile byte[] dealt;
@@ -129,6 +139,25 @@ class Touch {
  if(effect.lines!=24)throw new Error();
  System.out.println("OK glitter start, edge and expiry");
  lunar();
+ for(int mode:new int[]{1,2,3,4,5,6}){
+   Tarot game=new Tarot();game.kind=mode;
+   game.last=new byte[1+Spread.layouts[mode].length];game.last[0]=1;
+   Layout view=new Layout(game);
+   for(int[] path:Spread.paths(mode)){
+     int a=path[0]-1,b=path[path.length-1]-1;
+     view.pointerPressed(view.x(a),view.y(a));
+     view.pointerDragged(view.x(b),view.y(b));
+     view.pointerReleased(view.x(b),view.y(b));
+     view.paint(new Graphics());view.keyPressed(view.FIRE);
+     Graphics result=new Graphics();game.page.paint(result);
+     if(!Spread.axis(game.last,path).equals(result.text)||game.overview!=view)throw new Error("axis "+mode);
+     game.page.dismiss();if(game.overview!=null)throw new Error();
+   }
+   view.keyPressed(view.RIGHT);view.keyPressed(view.FIRE);
+   Graphics global=new Graphics();game.page.paint(global);
+   if(!Spread.global(game.last,mode).equals(global.text))throw new Error("global");
+ }
+ System.out.println("OK overview gestures, reading and return for six multi-card layouts");
  Tarot t=new Tarot(); Reading r=new Reading(t);
  r.keyPressed(-11);
  new Deal(t,new Display(),1).keyPressed(-11);
@@ -138,45 +167,56 @@ class Touch {
  for(int code=0;code<156;code++){
    r.showCard("Test",code);
    Graphics g=new Graphics();
-   r.open(0);
+   r.paint(g);r.open(0);
    r.paint(g);
-   if(g.transform!=(code%2==0?0:3) || !Cards.meaning[code].equals(g.text))
+   if(g.transform!=(code%2==0?0:3) || !Cards.description(code).equals(g.text) || g.faceHeight<=116)
      throw new AssertionError("card "+code);
  }
  System.out.println("OK 156 simulated rotation and interpretation checks");
+ r.showCard("Test",0);
+ Graphics checkCache=new Graphics();r.paint(checkCache);
+ int loaded=Image.decodes;
+ for(int k=0;k<20;k++)r.paint(checkCache);
+ if(Image.decodes!=loaded||checkCache.lines<10)throw new Error("face cache or ivy");
+ Font.measures=0;r.open(0);r.paint(checkCache);
+ int measured=Font.measures;
+ for(int k=0;k<20;k++){r.keyPressed(r.DOWN);r.paint(checkCache);}
+ if(measured==0||Font.measures!=measured)throw new Error("wrap cache");
+ System.out.println("OK 20 redraws without PNG decode, "+measured+" initial width checks then 0 on 20 scrolls");
+ t.sounds=0;
  r.dismiss();
  r.pointerPressed(60,240);r.pointerReleased(60,240);
  r.pointerPressed(190,240);r.pointerReleased(190,240);
- if(t.full!=1||t.single!=1)throw new Error();
+ if(t.full!=2||t.single!=0)throw new Error();
  r.pointerPressed(60,140);r.pointerDragged(60,240);r.pointerReleased(60,240);
  r.pointerPressed(60,240);r.pointerReleased(190,240);
  r.pointerPressed(60,240);r.pointerDragged(60,210);r.pointerReleased(60,240);
- if(t.sounds!=5)throw new Error();
+ if(t.sounds!=5||t.full!=2)throw new Error("drag on redraw");
  int[] keys={'0',' ','+',-50};
  for(int key:keys){
    int before=t.single;
    r.keyPressed(key); r.keyRepeated(key);
-   if(t.single!=before+1 || t.full!=1)throw new Error();
+   if(t.single!=before+1 || t.full!=2)throw new Error();
  }
  r.keyPressed('8');
  if(t.sounds!=10)throw new Error();
- if(t.single!=5)throw new Error();
+ if(t.single!=4)throw new Error();
  System.out.println("OK 0, space, +, Space name, repeat, unrelated key");
  r.configure();r.pointerPressed(60,240);r.pointerReleased(60,240);
- if(t.full!=1||t.single!=5)throw new Error();
+ if(t.full!=2||t.single!=4)throw new Error();
  r.keyPressed(-77);
  r.keyRepeated(-77);
  if(t.shortcut!=0) throw new Error();
  r.keyPressed(-77);
  r.showCard("Test",0);
  r.keyPressed(-77);
- if(t.shortcut!=-77 || t.single!=6)throw new Error();
+ if(t.shortcut!=-77 || t.single!=5)throw new Error();
  System.out.println("OK custom shortcut");
  System.out.println("OK 6 simulated gestures");
  r.showCard("Test",0);
  r.paint(new Graphics());
  for(int i=0;i<2;i++){
-    r.pointerPressed(25,49);r.pointerReleased(25,49);
+    r.pointerPressed(15,12);r.pointerReleased(15,12);
     if(t.book.stars[0]!=(i==0))throw new Error();
  }
  r.pointerPressed(120,80);r.pointerReleased(120,80);
@@ -198,6 +238,7 @@ class Graphics {
  int disks;
  int flips;
  void drawRGB(int[] data,int offset,int stride,int x,int y,int w,int h,boolean alpha){
+   if(h==1)return;
    if(h==80 && w>0 && w<=64){flips++;return;}
    if(x!=70 || w!=100 || h!=100) throw new Error();
    light=0;
@@ -211,6 +252,7 @@ class Graphics {
  void fillTriangle(int... a){}
  void clipRect(int... a){}
  void setClip(int... a){}
+ int faceHeight;
  int transform=-1;
  String text;
  static int TOP,HCENTER,LEFT;
@@ -223,7 +265,8 @@ class Graphics {
  void fillRoundRect(int... a){}
  void drawRoundRect(int... a){}
  void drawImage(Object... a){}
- void drawRegion(Object... a){transform=(Integer)a[5];}
+ void drawRegion(Object... a){transform=(Integer)a[5];faceHeight=(Integer)a[4];}
 }
+
 
 
