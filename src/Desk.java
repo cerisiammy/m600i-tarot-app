@@ -17,9 +17,9 @@ final class Desk implements CommandListener {
     private Picker list;
     private boolean profileFromDay;
     private Sheet form;
-    private TextBox field;
+    private ProfileField field;
     private int fieldIndex;
-    private TextField name,birth,hour,place;
+    private String[] draft;
     private TextBox note;
     private int[] ids=new int[78];
     private int size;
@@ -132,18 +132,18 @@ final class Desk implements CommandListener {
         form.action(day);form.action(edit);show(form);
     }
     private void profile(){
-        name=new TextField("Prénom facultatif",b.name,32,TextField.ANY);
-        birth=new TextField("Naissance JJ/MM/AAAA",b.birth,10,TextField.ANY);
-        hour=new TextField("Heure HH:MM",b.hour,5,TextField.ANY);
-        place=new TextField("Lieu de naissance",b.place,64,TextField.ANY);
-        profileList();
+        draft=new String[]{b.name,b.birth,b.hour,b.place};
+        fieldIndex=0;profileList();
     }
-    private TextField fieldAt(int n){return n==0?name:n==1?birth:n==2?hour:place;}
+    void finishField(ProfileField source,String result){
+        if(field!=source)return;
+        if(result!=null)draft[fieldIndex]=result;
+        field=null;profileList();
+    }
     private void profileList(){
         startList("Profil de naissance",8);
         for(int i=0;i<4;i++){
-            TextField f=fieldAt(i);
-            list.append(f.getLabel()+(f.getString().length()==0?"":" · "+f.getString()),null);
+            list.append(ProfileField.titles[i]+(draft[i].length()==0?"":" · "+draft[i]),null);
         }
         list.append("Enregistrer",null);
         if(b.birth.length()>0)list.append("Effacer le profil",null);
@@ -199,16 +199,11 @@ final class Desk implements CommandListener {
         mode=12;show(new Layout(app));
     }
     public void commandAction(Command c,Displayable d){
-        if(d==field){
-            if(c==save)fieldAt(fieldIndex).setString(field.getString());
-            field=null;profileList();return;
-        }
+        if(d==field){finishField(field,null);return;}
         if(mode==8&&d==list&&c==Picker.select){
             int i=list.getSelectedIndex();
             if(i<4){
-                fieldIndex=i;TextField f=fieldAt(i);
-                field=new TextBox(f.getLabel(),f.getString(),f.getMaxSize(),TextField.ANY);
-                field.addCommand(save);show(field);return;
+                fieldIndex=i;field=new ProfileField(app,this,i,draft[i]);show(field);return;
             }
             c=i==4?save:forget;
         }
@@ -227,7 +222,7 @@ final class Desk implements CommandListener {
         if(mode==16){statistics();return;}
         if(c==back){
             if(mode==10||mode==12)app.screen.setCurrent(app.page);
-            else if(mode==13)profile();
+            else if(mode==13)profileList();
             else if(mode==8&&profileFromDay)daily();
             else if(mode==11)app.audioMenu();
             else app.home();
@@ -264,11 +259,11 @@ final class Desk implements CommandListener {
                 return;
             }
             if(mode==8){
-                if(!Almanac.valid(birth.getString(),hour.getString(),place.getString())){
+                if(!Almanac.valid(draft[1],draft[2],draft[3])){
                     app.warn("Vérifie la date JJ/MM/AAAA, l’heure HH:MM et le lieu.",list);return;
                 }
-                b.name=name.getString().trim();b.birth=birth.getString();
-                b.hour=hour.getString();b.place=place.getString().trim();
+                b.name=draft[0].trim();b.birth=draft[1];
+                b.hour=draft[2];b.place=draft[3].trim();
                 daily();persist(form);return;
             }
         }
