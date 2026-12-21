@@ -40,6 +40,7 @@ final class Layout extends Canvas {
         for(int j=0;j<axes[axis].length;j++)s+=(j==0?" ":"-")+axes[axis][j];
         return s;
     }
+    protected void showNotify(){repaint();}
     protected void paint(Graphics g){
         int w=getWidth(),h=getHeight(),anchor=Graphics.HCENTER|Graphics.TOP,t=app.book.theme;
         int bg=Spread.sky[t],accent=Spread.accents[t],ink=Spread.ink[t];

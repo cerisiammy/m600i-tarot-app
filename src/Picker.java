@@ -24,14 +24,15 @@ final class Picker extends Canvas {
         Image strip=Image.createImage((data.length-1)*17,21);
         Graphics g=strip.getGraphics();
         g.setColor(Spread.line[app.book.theme]);g.fillRect(0,0,strip.getWidth(),21);
-        int[] row=new int[92],line=new int[16];
+        int[] line=new int[16];
         for(int j=1;j<data.length;j++){
             int code=data[j]&255;
             try{
                 Image src=app.page.illustrate(code/2);
+                int sw=src.getWidth();int[] row=new int[sw];
                 for(int y=0;y<21;y++){
-                    src.getRGB(row,0,92,0,((code&1)==0?y:20-y)*116/21,92,1);
-                    for(int x=0;x<16;x++)line[x]=row[((code&1)==0?x:15-x)*92/16];
+                    src.getRGB(row,0,sw,0,((code&1)==0?y:20-y)*src.getHeight()/21,sw,1);
+                    for(int x=0;x<16;x++)line[x]=row[((code&1)==0?x:15-x)*sw/16];
                     g.drawRGB(line,0,16,(j-1)*17,y,16,1,false);
                 }
             }catch(java.io.IOException missing){}
@@ -63,6 +64,7 @@ final class Picker extends Canvas {
         }
         g.drawString(rest,x,y,Graphics.HCENTER|Graphics.TOP);
     }
+    protected void showNotify(){repaint();}
     protected void paint(Graphics g){
         int t=app.book.theme,w=getWidth(),h=getHeight(),cap=capacity(),base=index/cap*cap;
         int n=grid?4:Math.min(cap,Math.max(1,rows.size())),height=Math.min(grid?65:53,(end()-34)/n);

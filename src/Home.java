@@ -73,6 +73,7 @@ final class Home extends Canvas {
         case EXIT:g.drawArc(x-7,y-7,14,14,125,290);g.drawLine(x,y-9,x,y);break;
         }
     }
+    protected void showNotify(){repaint();}
     protected void paint(Graphics g){
         int w=getWidth(),h=getHeight(),half=w/2;
         int t=app.book.theme;sky=Spread.sky[t];gold=Spread.accents[t];

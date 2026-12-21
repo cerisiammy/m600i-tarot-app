@@ -157,7 +157,7 @@ final class Desk implements CommandListener {
     }
     private Image[] icons;
     private int iconTheme=-1;
-    private final String[] phaseNames=new String[31];
+    private final int[] phaseIds=new int[31];
     private void calendar(){
         startList(Almanac.months[month-1]+" "+year+" • estimé",7);
         list.calendar=true;
@@ -174,7 +174,7 @@ final class Desk implements CommandListener {
             if(current)selected=i-1;
             int phase=Almanac.phase(date);
             if(icons[phase]==null)icons[phase]=moonIcon(phase);
-            phaseNames[i-1]=Almanac.phases[phase];
+            phaseIds[i-1]=phase;
             list.append((current?"• ":"")+Almanac.two(i)+"  "+Almanac.phases[phase],icons[phase]);
         }
         list.setSelectedIndex(selected,true);
@@ -248,7 +248,7 @@ final class Desk implements CommandListener {
         if(mode==7){
             if(c==null)c=list.direction==0?now:list.direction<0?before:after;
             if(c==now){main(7);return;}
-            if(c==Picker.select){app.warn(Almanac.two(list.getSelectedIndex()+1)+" "+Almanac.months[month-1]+" "+year+"\n"+phaseNames[list.getSelectedIndex()],list);return;}
+            if(c==Picker.select){app.warn(Almanac.two(list.getSelectedIndex()+1)+" "+Almanac.months[month-1]+" "+year+"\n"+Almanac.phases[phaseIds[list.getSelectedIndex()]]+"\n\nLecture symbolique\n"+Almanac.meanings[phaseIds[list.getSelectedIndex()]],list);return;}
             if(c!=before&&c!=after)return;
             month+=c==before?-1:1;
             if(month==0){month=12;year--;}
