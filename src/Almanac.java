@@ -2,6 +2,16 @@ import java.util.*;
 
 final class Almanac {
     static final String[] phases={"Nouvelle lune","Premier croissant","Premier quartier","Gibbeuse croissante","Pleine lune","Gibbeuse décroissante","Dernier quartier","Dernier croissant"};
+    static final String[] meanings={
+        "Un nouveau cycle commence. Choisis une seule intention et note ce qui te donnerait envie de la suivre.",
+        "Les premières pousses sont fragiles. Quel petit geste peux-tu faire aujourd’hui pour nourrir ton projet ?",
+        "Un choix se présente. Nomme l’obstacle, puis décide ce que tu peux faire sans attendre de tout savoir.",
+        "Le moment se prête aux ajustements. Observe ce qui fonctionne déjà et améliore un détail.",
+        "La lumière révèle le chemin parcouru. Célèbre un progrès et reconnais ce qui demande encore ton attention.",
+        "Il est temps de partager ce que tu as appris. Quel apprentissage aimerais-tu transmettre à quelqu’un ?",
+        "Fais le tri. Choisis une habitude ou une obligation que tu pourrais alléger pour retrouver du temps.",
+        "Le cycle touche à sa fin. Accorde-toi une pause et laisse les décisions non urgentes pour plus tard."
+    };
     static final String[] months={"Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"};
     static int days(int y,int m){
         if(m==2)return y%4==0 && (y%100!=0 || y%400==0)?29:28;

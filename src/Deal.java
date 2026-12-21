@@ -80,7 +80,7 @@ final class Deal extends Canvas implements Runnable {
         int code=cards[pos]&255;
         try{
             Image face=app.page.illustrate(code/2);
-            front=Image.createImage(face,0,0,92,116,(code&1)==0?0:3);
+            front=Image.createImage(face,0,0,face.getWidth(),face.getHeight(),(code&1)==0?0:3);
         }catch(IOException ignored){}
         frame=11;animate();repaint();
     }
@@ -90,10 +90,10 @@ final class Deal extends Canvas implements Runnable {
         if(cached!=image){
           if(image==back)image.getRGB(src,0,64,0,0,64,80);
           else{
-            int[] line=new int[92];
+            int sw=image.getWidth();int[] line=new int[sw];
             for(int j=0;j<80;j++){
-                image.getRGB(line,0,92,0,j*116/80,92,1);
-                for(int i=0;i<64;i++)src[j*64+i]=line[i*92/64];
+                image.getRGB(line,0,sw,0,j*image.getHeight()/80,sw,1);
+                for(int i=0;i<64;i++)src[j*64+i]=line[i*sw/64];
             }
           }
           cached=image;
