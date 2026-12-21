@@ -181,45 +181,48 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
     int shortcut;
 
     private volatile boolean active;
+    private Boot boot;
+    private boolean loaded,logError;
     protected void startApp() {
         active=true;
         if(screen==null){
-            book.tracks();
-            try{book.preferences(false);}catch(Exception e){book.safe=false;readError=true;}
+            screen=Display.getDisplay(this);
+            boot=new Boot(this);screen.setCurrent(boot);return;
         }
-        if(screen==null)try{levels.store(false);}
-        catch(RecordStoreException e){readError=true;}
-        if (screen != null) {
-            if (music==null && !muted && settings==null) startMusic();
-            if (sound==null) resetSound(levels.effect,levels.choice);
-            if (moon!=null && moon.isShown()) moon.resume();
-            if(deal!=null && deal.isShown())deal.animate();
-            return;
-        }
-        screen = Display.getDisplay(this);
-        menu.setCommandListener(this);
-        desk=new Desk(this);
-        page = new Reading(this);
-        page.addCommand(back);
-        page.setCommandListener(this);
-        try { keyStore(false); }
-        catch (RecordStoreException e) { shortcut = 0; }
-        try {
+        if(boot!=null){if(loaded)finishBoot();return;}
+        if(music==null&&!muted&&settings==null)startMusic();
+        if(sound==null)resetSound(levels.effect,levels.choice);
+        if(moon!=null&&moon.isShown())moon.resume();
+        if(deal!=null&&deal.isShown())deal.animate();
+    }
+    void loadData(Boot source){
+        try{book.tracks();}catch(Exception e){book.hasMusic=false;readError=true;}
+        source.progress(1);
+        try{book.preferences(false);}catch(Exception e){book.safe=false;readError=true;}
+        try{levels.store(false);}catch(RecordStoreException e){readError=true;}
+        try{keyStore(false);}catch(RecordStoreException e){shortcut=0;}
+        source.progress(2);
+        try{
             book.load();
             if(!book.cleared&&book.history.size()==0)importLegacy();
-            if(readError)warn("Réglages illisibles. Valeurs par défaut.",menu);
-            else screen.setCurrent(menu);
-        } catch (Exception e) {
-
-            warn("Erreur de lecture du journal RMS.", menu);
-        }
+        }catch(Exception e){logError=true;}
+    }
+    void ready(){
         screen.callSerially(new Runnable(){
-            public void run(){
-                if(!active)return;
-                if(music==null && !muted && settings==null)startMusic();
-                if(sound==null)resetSound(levels.effect,levels.choice);
-            }
+            public void run(){loaded=true;if(active)finishBoot();}
         });
+    }
+    private synchronized void finishBoot(){
+        if(boot==null||!active)return;
+        boot=null;
+        menu.setCommandListener(this);
+        desk=new Desk(this);
+        page=new Reading(this);page.addCommand(back);page.setCommandListener(this);
+        if(!muted)startMusic();
+        if(sound==null)resetSound(levels.effect,levels.choice);
+        if(logError)warn("Erreur de lecture du journal RMS.",menu);
+        else if(readError)warn("Réglages illisibles. Valeurs par défaut.",menu);
+        else home();
     }
 
     private void importLegacy() throws Exception {

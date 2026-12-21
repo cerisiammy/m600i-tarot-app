@@ -8,7 +8,7 @@ final class Reading extends Canvas {
     private final Font font = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL);
     private final Font bold = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM);
     private Image face;
-    private int targetW,targetH,faceW,faceH,lastId=-1,lastTheme=-1,lastPaper=-1;
+    private int targetW,targetH,faceW,faceH,lastId=-1;
     private String panelText,panelTitle;
     private static final int[] DX={0,2,9,4,5,0,-5,-4,-9,-2},DY={-9,-3,-3,1,8,4,8,1,-3,-3};
     boolean configuring(){return setup;}
@@ -37,100 +37,48 @@ final class Reading extends Canvas {
 
         code = value;
         scroll = limit = 0;
-        if(lastPaper!=app.book.paper||lastId!=code/2 || lastTheme!=app.book.theme)face=null;
+        if(lastId!=code/2)face=null;
+        // Préparer le dessin avant de quitter la page précédente.
+        if(!isShown()&&getWidth()>100&&getHeight()>150){
+            int titleHeight=bold.stringWidth(Cards.name(code/2))>getWidth()-100?font.getHeight():bold.getHeight();
+            int h=Math.max(50,barTop()-titleHeight-5-(app.browsing?Math.max(28,font.getHeight()+8):font.getHeight()+4));
+            prepare(Math.min(getWidth()-(app.multi()?56:32),h*80/84),h);
+        }
         repaint();
     }
 
-    Image illustrate(int id) throws IOException {
-        Image out = Image.createImage(92, 116);
-        Graphics g = out.getGraphics();
-        g.setColor(app.book.faceColor());
-        g.fillRect(0,0,92,116);
-        g.setColor(Spread.accents[app.book.theme]);
-        g.drawRoundRect(1,1,89,113,8,8);
-        int rank = (id-22)%14;
-        int suit = 22+(id-22)/14;
-        int top = Graphics.TOP | Graphics.HCENTER;
-        if (id < 22 || rank == 0 || rank >= 10) {
-            int pic = id < 22 ? id : rank == 0 ? suit : 26+rank-10;
-            g.drawImage(Image.createImage("/art/"+pic+".png"),46,6,top);
-            if (id >= 22 && rank >= 10)
-                g.drawImage(Image.createImage("/art/s"+suit+".png"),46,91,top);
-        } else {
-            medallions(g,suit,rank+1,92,90);
-        }
-        if (id<22 || rank<10) {
-            g.setFont(font);
-            g.drawString("- "+(id<22 ? id : rank+1)+" -",46,91,top);
-        }
-        return out;
-    }
-
-    // Une ligne à la fois pour éviter un second tampon de la taille de l’écran.
-    private void medallions(Graphics g,int suit,int count,int w,int h)throws IOException{
-        Image im=Image.createImage("/art/s"+suit+".png");
-        int rows=(count+1)/2,step=(h-8)/rows;
-        int d=Math.min(w/2-9,step-4),size=Math.max(6,d*4/5);
-        int color=app.book.paper==0?Spread.accents[app.book.theme]:app.book.paper==5?0xefd498:0x714b32;
-        g.setColor(color);
-        g.drawLine(w/2,7,w/2,h-8);
-        int sw=im.getWidth(),sh=im.getHeight();
-        int[] src=new int[sw*sh],pixels=new int[size*size];
-        im.getRGB(src,0,sw,0,0,sw,sh);
-        for(int y=0;y<size;y++)for(int x=0;x<size;x++){
-            int dx=x*2+1-size,dy=y*2+1-size;
-            if(suit!=25||dx*dx+dy*dy<=size*size)
-                pixels[y*size+x]=src[y*sh/size*sw+x*sw/size];
-        }
-        Image stamp=Image.createRGBImage(pixels,size,size,true);
-        for(int r=0;r<rows;r++){
-            int y=4+r*step+step/2,n=count%2==1&&r==rows/2?1:2;
-            if(n==2){
-                g.setColor(color);g.drawLine(w/4,y,w*3/4,y);
-                g.drawArc(w/4,y-step/3,w/2,step*2/3,0,360);
-            }
-            for(int i=0;i<n;i++){
-                int x=n==1?w/2:(1+2*i)*w/4;
-                g.setColor(app.book.faceColor());g.fillArc(x-d/2,y-d/2,d,d,0,360);
-                g.setColor(color);g.drawArc(x-d/2,y-d/2,d,d,0,360);
-                g.drawImage(stamp,x,y-size/2,Graphics.HCENTER|Graphics.TOP);
-            }
-        }
+    Image illustrate(int id)throws IOException{
+        return Image.createImage("/art/mini"+id+".png");
     }
     private void prepare(int w,int h){
-        if(face!=null && targetW==w && targetH==h)return;
-        lastPaper=app.book.paper;face=null;targetW=faceW=w;targetH=faceH=h;
-        int id=code/2,rank=(id-22)%14,suit=22+(id-22)/14;
+        if(face!=null&&targetW==w&&targetH==h)return;
+        face=null;targetW=w;targetH=h;lastId=code/2;
         try{
-            Image out=Image.createImage(w,h);
+            Image src=Image.createImage("/art/face"+lastId+".png");
+            int sw=src.getWidth(),sh=src.getHeight();
+            faceH=Math.min(h,w*sh/sw);faceW=Math.max(1,sw*faceH/sh);
+            if(faceW==sw&&faceH==sh){face=src;return;}
+            Image out=Image.createImage(faceW,faceH);
             Graphics g=out.getGraphics();
-            g.setColor(app.book.faceColor());g.fillRect(0,0,w,h);
-            if(id<22||rank==0||rank>=10){
-                int pic=id<22?id:rank==0?suit:26+rank-10;
-                Image src=Image.createImage("/art/"+pic+".png");
-                int sw=src.getWidth(),sh=src.getHeight();
-                int[] raw=new int[sw],line=new int[w],sourceX=new int[w];
-                for(int x=0;x<w;x++)sourceX[x]=x*sw/w;
-                int previous=-1;
-                for(int y=0;y<h;y++){
-                    int sy=y*sh/h;
-                    if(sy!=previous){
-                        src.getRGB(raw,0,sw,0,sy,sw,1);
-                        for(int x=0;x<w;x++)line[x]=raw[sourceX[x]];
-                        previous=sy;
-                    }
-                    g.drawRGB(line,0,w,0,y,w,1,true);
-                }
-                if(id>=22 && rank>=10)g.drawImage(Image.createImage("/art/s"+suit+".png"),w-16,4,Graphics.TOP|Graphics.HCENTER);
-            }else{
-                medallions(g,suit,rank+1,w,h);
+            int[] row=new int[sw],line=new int[faceW];
+            for(int y=0;y<faceH;y++){
+                src.getRGB(row,0,sw,0,y*sh/faceH,sw,1);
+                for(int x=0;x<faceW;x++)line[x]=row[x*sw/faceW];
+                g.drawRGB(line,0,faceW,0,y,faceW,1,false);
             }
-            g.setColor(Spread.accents[app.book.theme]);g.drawRoundRect(0,0,w-1,h-1,8,8);
-            face=out;lastId=id;lastTheme=app.book.theme;
-        }catch(IOException ignored){}
-        catch(OutOfMemoryError low){
-            try{face=illustrate(id);faceW=92;faceH=116;lastId=id;lastTheme=app.book.theme;}catch(IOException ignored){}catch(OutOfMemoryError ignored){}
-        }
+            face=out;
+        }catch(IOException missing){fallback();}
+        catch(OutOfMemoryError low){fallback();}
+    }
+    private void fallback(){
+        faceW=faceH=0;
+        try{face=illustrate(lastId);faceW=face.getWidth();faceH=face.getHeight();}
+        catch(IOException missing){}catch(OutOfMemoryError low){}
+    }
+    private void flip(){
+        if(!app.browsing)return;
+        app.last[app.pos]^=1;code=app.last[app.pos]&255;
+        if(panel)open(0);else repaint();
     }
 
     private final int[] breaks=new int[96];
@@ -176,15 +124,16 @@ final class Reading extends Canvas {
         return y;
     }
 
+    protected void showNotify(){repaint();}
     protected void paint(Graphics g) {
         int x=getWidth()/2, top=Graphics.TOP|Graphics.HCENTER;
         g.setColor(Spread.sky[app.book.theme]);
         g.fillRect(0,0,getWidth(),getHeight());
         g.setFont(font);
         g.setColor(Spread.ink[app.book.theme]);
-        if(!panel){
+        if(setup){
             g.setFont(font);g.setColor(Spread.accents[app.book.theme]);
-            g.drawString("Retour",getWidth()-52,5,Graphics.LEFT|Graphics.TOP);
+            g.drawString("Retour",5,5,Graphics.LEFT|Graphics.TOP);
         }
         if (setup) {
             wrap(g,candidate==0 ? "Appuie deux fois sur une touche libre pour remplacer une carte. Si rien ne change, essaie une autre touche." :
@@ -197,21 +146,26 @@ final class Reading extends Canvas {
         g.setFont(bold);
         String name=Cards.name(code/2);
         if (bold.stringWidth(name)>getWidth()-100) g.setFont(font);
-        int titleX=x-13;
+        int titleX=x;
         g.drawString(name,titleX,y,top);
         y+=g.getFont().getHeight()+2;
         cardTop=y;
         boolean reversed=(code&1)!=0;
         int bottom=barTop();
-        int fh=Math.max(50,bottom-y-font.getHeight()-4);
+        int fh=Math.max(50,bottom-y-(app.browsing?Math.max(28,font.getHeight()+8):font.getHeight()+4));
         int fw=Math.min(getWidth()-(app.multi()?56:32),fh*80/84);
         prepare(fw,fh);
         Ornament.frame(g,getWidth(),(getWidth()-faceW)/2,y,fh,app.book.theme,app.book.frame);
-        if(face!=null)g.drawRegion(face,0,0,faceW,faceH,reversed?Sprite.TRANS_ROT180:Sprite.TRANS_NONE,x,y,top);
+        if(face!=null)g.drawRegion(face,0,0,faceW,faceH,reversed?Sprite.TRANS_ROT180:Sprite.TRANS_NONE,x,y+(fh-faceH)/2,top);
         y+=fh+2;
         g.setColor(Spread.accents[app.book.theme]);g.setFont(font);
-        g.drawString(reversed?"À l’envers":"À l’endroit",x,y,top);
+        if(app.browsing){
+            g.setColor(Spread.tile[app.book.theme]);g.fillRoundRect(57,y,getWidth()-114,bottom-y,8,8);
+            g.setColor(Spread.accents[app.book.theme]);
+            g.drawString(reversed?"<   À l’envers   >":"<   À l’endroit   >",x,y+(bottom-y-font.getHeight())/2,top);
+        }else g.drawString(reversed?"À l’envers":"À l’endroit",x,y,top);
         if(!app.readOnly())g.drawString("Notes",getWidth()-28,y,top);
+        g.drawString("Retour",5,y+(app.browsing?3:0),Graphics.TOP|Graphics.LEFT);
         star(g,15,12,app.book.stars[code/2]);
         if(app.multi()){
             g.setColor(Spread.accents[app.book.theme]);
@@ -273,7 +227,7 @@ final class Reading extends Canvas {
         }
         if(panelText==null){
         String label="Carte",body=Cards.description(code);
-        if(app.browsing)body="À l’endroit\n"+Cards.description(code&~1)+"\n\nÀ l’envers\n"+Cards.description(code|1);
+        if(app.browsing)body=((code&1)==0?"À l’endroit":"À l’envers")+"\n"+Cards.description(code);
         if(app.kind==7)body=Spread.answer(code)+body;
         if(tab==0&&!app.browsing&&app.entry!=null){
             int extra=app.entry.detail(app.pos);
@@ -288,7 +242,7 @@ final class Reading extends Canvas {
         panelText=body;panelTitle=label;
         }
         String label=panelTitle,body=panelText;
-        if(tab==0)label=Cards.name(code/2);
+        if(tab==0)label=app.browsing?((code&1)==0?"< À l’endroit >":"< À l’envers >"):Cards.name(code/2);
         if(tabs()==1&&font.stringWidth(label)<w-96)Ornament.corners(g,10,w-11,9,Spread.accents[app.book.theme]);
         if(book)g.setColor(Spread.ink[app.book.theme]);
         if(tabs()>1&&tab==0)label=Spread.roles[app.kind][app.pos-1];
@@ -353,11 +307,12 @@ final class Reading extends Canvas {
     }
 
     protected void pointerReleased(int x,int y) {
-        if(!panel&&fromX>=getWidth()-56&&fromY<30&&y<30){app.backKey(this);return;}
+        if(setup&&fromX<55&&x<55&&fromY<27&&y<27){app.backKey(this);return;}
         if(setup)return;
         int dx=x-fromX,dy=y-fromY;
         boolean tap=Math.abs(dx)<10 && Math.abs(dy)<10;
         if(panel){
+            if(app.browsing&&tap&&y<40){flip();return;}
             if(Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy))turn(dx<0?1:-1);
             else if(app.book.grimoire&&Math.abs(dy)>40)turn(dy<0?1:-1);
             else if(tap && y>=getHeight()-40){
@@ -369,8 +324,10 @@ final class Reading extends Canvas {
         drawer=0;
         if(scrolling){
             scrolling=false;repaint();
+            if(tap&&x<56&&y>=barTop()-(app.browsing?Math.max(28,font.getHeight()+8):font.getHeight()+5)){app.backKey(this);return;}
+            if(app.browsing&&tap&&x>=57&&x<getWidth()-57&&y>=barTop()-Math.max(28,font.getHeight()+8)){flip();return;}
             if(tap&&!app.readOnly()&&x>=getWidth()-57&&y>=barTop()-font.getHeight()-6){app.note();return;}
-            if(tap && x<33 && y<32){app.favorite();return;}
+            if(tap&&x<34&&y<28){app.favorite();return;}
             if(app.multi() && fromX>=getWidth()-32 && (dx< -15 || tap)){app.readings();return;}
             if(tap && Math.abs(x-getWidth()/2)<=Math.max(52,faceW/2) && y>=cardTop && y<barTop()){open(0);return;}
             if(Math.abs(dx)>50 && Math.abs(dy)<30)app.step(dx<0?1:-1);
@@ -397,6 +354,7 @@ final class Reading extends Canvas {
             else { candidate=key; repaint(); }
             return;
         }
+        if(key=='#'&&app.browsing){flip();return;}
         if(key=='#'&&app.multi()&&!panel){app.readings();return;}
         if(key=='*'){app.favorite();return;}
         if(panel){navigate(key,false);return;}

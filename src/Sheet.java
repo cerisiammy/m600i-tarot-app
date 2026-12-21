@@ -31,6 +31,7 @@ final class Sheet extends Canvas {
     int top(){return getHeight()-32*(1+(count+1)/2);}
     int max(){return Math.max(0,lines.size()*small.getHeight()-top()+42);}
     void move(int delta){scroll=Math.max(0,Math.min(max(),scroll+delta));repaint();}
+    protected void showNotify(){repaint();}
     protected void paint(Graphics g){
         int t=app.book.theme,w=getWidth(),anchor=Graphics.HCENTER|Graphics.TOP;
         g.setColor(Spread.sky[t]);g.fillRect(0,0,w,getHeight());

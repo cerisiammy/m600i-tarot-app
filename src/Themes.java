@@ -6,11 +6,11 @@ final class Themes extends Canvas {
     private final Font font=Font.getFont(0,Font.STYLE_PLAIN,Font.SIZE_SMALL);
     private final boolean[] flags=new boolean[4];
     private static final String[] labels={"22 majeurs uniquement","Cartes à l’envers","Économie d’énergie","Lecture grimoire"};
-    private int theme,back,focus,frame,paper;
+    private int theme,back,focus,frame;
     private Image image;
     Themes(Tarot app,Desk desk){
         this.app=app;this.desk=desk;
-        Book b=app.book;paper=b.paper;theme=b.theme;back=b.back;frame=b.frame;flags[3]=b.grimoire;
+        Book b=app.book;theme=b.theme;back=b.back;frame=b.frame;flags[3]=b.grimoire;
         flags[0]=b.major;flags[1]=b.reverse;flags[2]=b.eco;
         setFullScreenMode(true);load();
     }
@@ -22,6 +22,7 @@ final class Themes extends Canvas {
     private void text(Graphics g,String s,int x,int y){
         g.drawString(s,x,y-font.getHeight()/2,Graphics.HCENTER|Graphics.TOP);
     }
+    protected void showNotify(){repaint();}
     protected void paint(Graphics g){
         int w=getWidth(),r=row(),mid=getHeight()-8*r,cy=3*r+mid/2;
         int bg=Spread.sky[theme],fg=Spread.ink[theme],accent=Spread.accents[theme],tile=Spread.tile[theme];
@@ -45,10 +46,10 @@ final class Themes extends Canvas {
         }
         Ornament.frame(g,w,28,cy-40,80,theme,frame);
         int cx=(w-76)/2;
-        g.setColor(accent);text(g,"Fond des cartes",cx,cy-29);
+        g.setColor(accent);text(g,"T A R O T",cx,cy-29);
         for(int i=0;i<2;i++){
-            g.setColor(i==0?(paper==0?bg:Book.colors[paper]):tile);g.fillRoundRect(26,cy-16+i*29,w-122,26,8,8);
-            g.setColor(i==0?(paper==0?fg:paper==5?0xffffff:0x392519):fg);text(g,i==0?Book.papers[paper]:"<  Couleur  >",cx,cy-3+i*29);
+            g.setColor(i==0?accent:tile);g.fillRoundRect(26,cy-16+i*29,w-122,26,8,8);
+            g.setColor(i==0?bg:fg);text(g,i==0?"Tirage":"Journal",cx,cy-3+i*29);
         }
         if(image!=null)g.drawImage(image,w-58,cy-image.getHeight()/2,Graphics.TOP|Graphics.HCENTER);
     }
@@ -62,7 +63,7 @@ final class Themes extends Canvas {
     }
     void save(){
         Book b=app.book;boolean eco=b.eco;
-        b.paper=paper;b.frame=frame;b.grimoire=flags[3];b.theme=theme;b.back=back;b.major=flags[0];b.reverse=flags[1];b.eco=flags[2];
+        b.frame=frame;b.grimoire=flags[3];b.theme=theme;b.back=back;b.major=flags[0];b.reverse=flags[1];b.eco=flags[2];
         if(eco!=b.eco)app.audioChanged();
         desk.persist(app.menu);
     }
@@ -71,13 +72,12 @@ final class Themes extends Canvas {
         if(y<0||y>=getHeight())return;
         if(y<3*r)focus=y/r;
         else if(y>=bottom)focus=3+(y-bottom)/r;
-        else if(x<getWidth()-90){paper=(paper+(x<getWidth()/3?5:1))%6;repaint();return;}else focus=1;
+        else focus=x<getWidth()-90?0:1;
         if(focus==7&&x<getWidth()/2){app.home();return;}
         change(x<getWidth()/3?-1:1);
     }
     protected void keyPressed(int k){
         if(k==-11||k==-7){app.home();return;}
-        if(k=='#'){paper=(paper+1)%6;repaint();return;}
         int a=getGameAction(k);
         if(a==UP||a==DOWN){focus=(focus+(a==UP?7:1))%8;repaint();}
         else if(a==FIRE||k=='5')change(1);
