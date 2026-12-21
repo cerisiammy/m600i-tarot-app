@@ -21,12 +21,14 @@ class RecordStore {
     byte[] getRecord(int i){return items.get(i-1).clone();}
     int addRecord(byte[] b,int off,int n){items.add(b.clone());return items.size();}
     void setRecord(int i,byte[] b,int off,int n){items.set(i-1,b.clone());}
+    void deleteRecord(int id){items.set(id-1,null);if(!items.stream().anyMatch(x->x!=null))items.clear();}
     void closeRecordStore(){}
 }
 class JournalTest {
     static void check(boolean value){if(!value)throw new AssertionError();}
     public static void main(String[] args)throws Exception{
         Book b=new Book();
+        check(Spread.global(new byte[]{1,38,10,102},1).indexOf("à les")==-1);
         {
         Book.Entry e8=new Book.Entry(4,Deck.draw(10));
         check(Book.Entry.decode(1,e8.encode()).detail(1)==-1);
@@ -70,9 +72,9 @@ class JournalTest {
         }
         for(int p=0;p<Spread.themes.length;p++){
             for(int k=0;k<Ornament.names.length;k++){
-            b.frame=k%4;b.grimoire=p%2==0;b.theme=p;b.back=k;b.preferences(true);
+            b.paper=(p+k)%6;b.frame=k%4;b.grimoire=p%2==0;b.theme=p;b.back=k;b.preferences(true);
             Book other=new Book();other.preferences(false);
-            check(other.theme==p && other.back==k && other.frame==b.frame && other.grimoire==b.grimoire);
+            check(other.theme==p && other.back==k && other.paper==b.paper&&other.frame==b.frame && other.grimoire==b.grimoire);
             }
         }
         System.out.println("OK "+(Spread.themes.length*Ornament.names.length)+" combinaisons RMS");
@@ -121,6 +123,9 @@ class JournalTest {
         check(Almanac.phase(noon)==0 && Almanac.phase(noon+15*86400000L)==4);
         String msg=Almanac.message(read.name,read.birth,read.hour,read.place,noon);
         check(msg.startsWith("Élodie")&&msg.equals(Almanac.message(read.name,read.birth,read.hour,read.place,noon)));
+        read.erase(read.at(0));check(read.history.size()==8);
+        read.erase(null);Book empty=new Book();empty.preferences(false);empty.load();
+        check(empty.history.size()==0&&empty.cleared&&empty.stars[77]&&empty.name.equals(read.name));
         System.out.println("OK "+args[0]+": 9000 shuffles, 9 layouts, RMS simulation, notes, stars, profile, lunar dates, stats");
     }
 }

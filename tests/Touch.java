@@ -9,6 +9,7 @@ class Font {
 }
 class Image {
  static int decodes;
+ static Image createRGBImage(int[] data,int w,int h,boolean alpha){return new Image();}
  int getWidth(){return 80;}
  int getHeight(){return 84;}
  static Image createImage(Image source,int x,int y,int w,int h,int rotation){return new Image();}
@@ -22,6 +23,7 @@ class Image {
  Graphics getGraphics(){return new Graphics();}
 }
 class Canvas {
+ void setFullScreenMode(boolean b){}
  int height=260;
  int UP=1,DOWN=2,LEFT=3,RIGHT=4,FIRE=5;
  int getWidth(){return 240;}
@@ -38,6 +40,7 @@ class Display {
 }
 class Desk {void persist(Canvas c){}}
 class Tarot {
+ int choices; void readings(){choices++;}
  Canvas menu;
  void audioChanged(){}
  void home(){}
@@ -156,9 +159,9 @@ class Touch {
    if(!demo.book.grimoire)throw new Error();
    demo.entry=new Book.Entry(0,demo.last);demo.entry.clarify(1,false,true);
    demo.card();demo.page.open(0);demo.page.paint(ink);
-   if(!ink.footer.startsWith("Fermer · 1/")||!ink.text.startsWith("Éclairage"))throw new Error();
+   if(!ink.footer.startsWith("Retour · 1/")||!ink.text.startsWith("Éclairage"))throw new Error();
    demo.page.pointerPressed(215,240);demo.page.pointerReleased(215,240);demo.page.paint(ink);
-   if(!ink.footer.startsWith("Fermer · 2/"))throw new Error(ink.footer);
+   if(!ink.footer.startsWith("Retour · 2/"))throw new Error(ink.footer);
    System.out.println("OK frames, grimoire pages and clarification");
  }
  Graphics effect=new Graphics();
@@ -254,6 +257,7 @@ class Touch {
  if(!r.dismiss())throw new Error();
  t.kind=4;t.last=Deck.draw(10);
  r.pointerPressed(225,65);r.pointerDragged(140,65);r.pointerReleased(120,65);
+ if(t.choices!=1)throw new Error("drawer");r.open(1);
  Graphics axis=new Graphics();r.paint(axis);
  if(!Spread.global(t.last,4).equals(axis.text))throw new Error();
  for(int[] path:Spread.celtic){
@@ -291,7 +295,7 @@ class Graphics {
  void setFont(Font f){}
  Font getFont(){return new Font();}
  String footer="";
- void drawString(Object... a){if(a[0].toString().startsWith("Fermer"))footer=a[0].toString();}
+ void drawString(Object... a){if(a[0].toString().startsWith("Retour"))footer=a[0].toString();}
  void drawSubstring(Object... a){text=(String)a[0];}
  void fillRect(int... a){}
  void fillRoundRect(int... a){}

@@ -31,7 +31,7 @@ class Test {
         Set<String> names = new HashSet<String>();
         Set<String> texts = new HashSet<String>();
         check(Cards.meaning.length == 156);
-        for(int code=0;code<156;code++)check(Cards.description(code).startsWith(Cards.meaning[code]) && Cards.description(code).length()>90);
+        for(int code=0;code<156;code++)check(Cards.description(code).startsWith("Sens de la carte\n"+Cards.meaning[code]) && Cards.description(code).contains("\nPour réfléchir\n• ") && Cards.description(code).length()>90);
         for (int i=0; i<78; i++) check(names.add(Cards.name(i)));
         for (String s : Cards.meaning) check(s.length()>0 && texts.add(s));
         check(!Deck.valid(new byte[]{1,2,3,6}));
