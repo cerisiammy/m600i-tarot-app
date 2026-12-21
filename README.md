@@ -1,10 +1,10 @@
 # m600i-tarot-app — Tarot pour M600i
 
-MIDlet hors ligne, MIDP 2.0 et CLDC 1.1. Les 78 cartes reprennent les noms et l’ordre du tarot de Marseille. Les textes originaux proposent des pistes de réflexion. Le Canvas adapte la carte à la hauteur disponible à partir des 34 PNG du dossier art. Les majeurs ont chacun leur image. Les mineurs combinent les emblèmes des familles avec le nombre ou la figure. Seule la carte est retournée à 180° à l’envers.
+MIDlet hors ligne, MIDP 2.0 et CLDC 1.1. Les 78 cartes reprennent les noms et l’ordre du tarot de Marseille. Les textes originaux proposent des pistes de réflexion. Les 78 illustrations historiques Rider-Waite-Smith incluent une scène par carte numérotée. La Justice et La Force conservent leurs identifiants de Marseille dans le journal. Leurs numéros imprimés suivent le jeu illustré. Les légendes originales sont en anglais, les noms et lectures de l’application en français.
 
 ## Contenu du dépôt
 
-La version 0.9.0 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
+La version 0.10.0 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
 
 ### Préparer une compilation locale
 
@@ -29,7 +29,7 @@ Après installation ou mise à jour, vérifier le menu principal puis Outils, do
 
 ### Diagnostic du menu UIQ
 
-Le M600i testé affiche Tarot dans le gestionnaire des tâches, sans icône retrouvée dans le menu. Le gestionnaire de fichiers ne permet pas de confirmer son inscription au lanceur. Vérifier également l’onglet Récentes du [gestionnaire des tâches](https://www.manualowl.com/m/Sony%20Ericsson/M600i/Manual/187290?page=10). Ne pas désinstaller Tarot pour ce test, afin de préserver les données RMS.
+La version 0.9.0 a été retrouvée dans Menu principal → Outils sur M600i. Le placement à la racine reste souhaité et dépend de UIQ. Dans Activité, sélectionner un raccourci avec la molette puis Plus → Remplacer et chercher Tarot, selon le [guide Sony Ericsson](https://fc.darty.com/notices/SIC/XKY170MS.pdf#page=4).
 
 Compiler avec probe\build.cmd puis installer dist\Repere.jar. Cette MIDlet indépendante sans icône personnalisée utilise un compteur séparé. Noter le dossier proposé et la mémoire choisie. Quitter Repere M600, puis le rouvrir depuis Menu principal → Outils. Si le compteur augmente, le lancement depuis le menu fonctionne pour ce témoin. Si les deux applications sont introuvables, examiner le classement UIQ et la méthode d’installation. Le classement physique reste à vérifier.
 
@@ -92,11 +92,21 @@ Déposer les MP3 fournis dans le dossier music à côté de build.cmd puis recom
 
 - Plus → Paramètres regroupe sons, raccourci et effacement complet du journal. Journal → Effacer cible un seul tirage. Confirmer supprime aussi les notes concernées. Retour annule. Le profil et les favoris sont conservés.
 - Plus → Statistiques affiche un bilan et les tirages avec miniatures. Sélectionner une ligne ouvre son détail.
-- Plus → Thèmes → Fond des cartes permet de changer de couleur au stylet ou avec #. Enregistrer valide. Le grimoire reprend la palette active.
+- Plus → Thèmes conserve palettes, dos décoratifs et cadres. Les faces utilisent les couleurs originales du jeu.
 - Bibliothèque présente les deux sens dans la lecture. Le numéro en tête indique la lecture sélectionnée et le pied de page indique les pages de texte. Haut et bas défilent ou changent de page. La molette doit transmettre ces événements à Java ME. Les champs de saisie et les notes utilisent l’éditeur système.
 - Lune affiche les phases estimées à partir de midi le premier jour du mois, par pas de 24 heures. Toucher les côtés du titre change de mois, toucher son centre revient au mois courant.
 
+## Illustrations et commandes 0.10.0
+
+- Dans la bibliothèque, toucher À l’endroit ou À l’envers sous la carte ou dans le titre de la lecture pour retourner la carte et changer le texte. La touche # fait la même chose. Retour se trouve en bas à gauche sur la fiche. Le sens des tirages enregistrés reste inchangé.
+- Dans Lune, sélectionner un jour pour lire la signification symbolique de sa phase.
+- Les images proviennent du jeu de Pamela Colman Smith et Arthur Edward Waite de 1909, via [sixseeds/tarot-api](https://github.com/sixseeds/tarot-api/tree/71825eed74683305b139a669b23ca5dc12f76857). Pour préparer les ressources avec PowerShell sur Windows, créer le dossier art et lancer ./prepare-cards.ps1 -Source suivi du chemin du répertoire cards de ce dépôt. Les 78 faces en PNG indexé de hauteur 254 et les 78 aperçus de hauteur 116 sont nécessaires. Les autres ressources locales restent requises.
+
 ## Historique
+
+- 0.10.0 — Chargement avec progression avant le menu, préparation de la carte avant affichage, rafraîchissement lors du retour au premier plan. Illustrations individuelles, dos préservés, retrait de la couleur de fond personnalisée. Retour déplacé, sens interactif dans la bibliothèque et textes pour les huit phases.
+  - Compilation et pré-vérification des deux éditions. Tests PC réussis sur les 156 fichiers des faces et aperçus, les deux sens, le retour tactile, les lectures et la persistance. KEmulator Lite à 240 × 320 a affiché le Cinq de Deniers dans les deux sens, le texte associé et la phase gibbeuse croissante. Les transitions entre applications, la position de l’icône et le démarrage audio sont à vérifier sur M600i.
+
 
 - 0.9.0 — Écrans thématiques, retour tactile, médaillons des cartes numérotées, sélection des lectures, titres et paragraphes, statistiques illustrées et gestion du journal. Calendrier optimisé par réutilisation des icônes et suppression des calculs trigonométriques.
   - Compilation et pré-vérification des deux éditions. Tests PC réussis sur les 156 lectures, 30 000 tirages et remplacements, gestes simulés, suppression unitaire et complète sur données fictives, conservation du profil et des favoris, cohérence JAR/JAD et audio simulé. KEmulator Lite à 240 × 320 a permis de contrôler le changement de mois, Aujourd’hui, le profil, les miniatures, la navigation et les deux sens du Cinq de Deniers. Le contrôle final des ajustements graphiques a été automatisé. Reste à vérifier sur M600i le lanceur, le temps d’ouverture de Lune, la molette, l’audio et les barres réservées par UIQ.

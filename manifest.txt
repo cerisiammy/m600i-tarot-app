@@ -1,5 +1,5 @@
 MIDlet-Name: Tarot
-MIDlet-Version: 0.9.0
+MIDlet-Version: 0.10.0
 MIDlet-Vendor: M600i Lab
 MIDlet-1: Tarot,/icon.png,Tarot
 MicroEdition-Configuration: CLDC-1.1
