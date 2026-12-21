@@ -1,0 +1,7 @@
+MIDlet-Name: Repere M600
+MIDlet-Version: 1.0.0
+MIDlet-Vendor: M600i Lab
+MIDlet-1: Repere M600,,Repere
+MicroEdition-Configuration: CLDC-1.1
+MicroEdition-Profile: MIDP-2.0
+
