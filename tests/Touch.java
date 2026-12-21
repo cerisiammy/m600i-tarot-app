@@ -39,7 +39,7 @@ class Display {
  void setCurrent(Canvas c){}
  void callSerially(Runnable task){task.run();}
 }
-class Desk {void persist(Canvas c){}}
+class Desk {String result; int saves; void persist(Canvas c){} void finishField(ProfileField f,String s){saves++;result=s;}}
 class Tarot {
  int choices; void readings(){choices++;}
  Canvas menu;
@@ -148,6 +148,26 @@ class Touch {
  }
  public static void main(String[] args)throws Exception{
  selection();
+ {
+   Tarot profileApp=new Tarot();Desk owner=new Desk();
+   String[] input={"Adèle","29022000","2359","Île-de-France"};
+   String[] output={"Adèle","29/02/2000","23:59","Île-de-France"};
+   for(int i=0;i<4;i++){
+      ProfileField field=new ProfileField(profileApp,owner,i,"");
+      for(int j=0;j<input[i].length();j++)field.keyPressed(input[i].charAt(j));
+      for(int t=0;t<8;t++){profileApp.book.theme=t;field.paint(new Graphics());}
+      field.keyPressed(13);if(!output[i].equals(owner.result))throw new Error(output[i]);
+   }
+   ProfileField invalid=new ProfileField(profileApp,owner,1,"29/02/1900");invalid.keyPressed(13);
+   ProfileField time=new ProfileField(profileApp,owner,2,"24:00");time.keyPressed(13);
+   if(owner.saves!=4)throw new Error("validation");
+   invalid.keyPressed(-11);if(owner.saves!=5||owner.result!=null)throw new Error("cancel");
+   ProfileField touch=new ProfileField(profileApp,owner,0,"");
+   touch.pointerPressed(18,96);touch.pointerReleased(18,96);
+   touch.pointerPressed(180,240);touch.pointerReleased(180,240);
+   if(!"A".equals(owner.result))throw new Error("touch");
+   System.out.println("OK profile fields, 8 palettes, accents, leap year, time, cancel and stylus");
+ }
  {
     Tarot lib=new Tarot();lib.browsing=true;lib.last[1]=(byte)136;lib.card();
     Graphics g=new Graphics();lib.page.paint(g);
