@@ -4,7 +4,7 @@ MIDlet hors ligne, MIDP 2.0 et CLDC 1.1. Les 78 cartes reprennent les noms et l�
 
 ## Contenu du dépôt
 
-La version 0.10.0 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
+La version 0.10.1 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
 
 ### Préparer une compilation locale
 
@@ -93,7 +93,7 @@ Déposer les MP3 fournis dans le dossier music à côté de build.cmd puis recom
 - Plus → Paramètres regroupe sons, raccourci et effacement complet du journal. Journal → Effacer cible un seul tirage. Confirmer supprime aussi les notes concernées. Retour annule. Le profil et les favoris sont conservés.
 - Plus → Statistiques affiche un bilan et les tirages avec miniatures. Sélectionner une ligne ouvre son détail.
 - Plus → Thèmes conserve palettes, dos décoratifs et cadres. Les faces utilisent les couleurs originales du jeu.
-- Bibliothèque présente les deux sens dans la lecture. Le numéro en tête indique la lecture sélectionnée et le pied de page indique les pages de texte. Haut et bas défilent ou changent de page. La molette doit transmettre ces événements à Java ME. Les champs de saisie et les notes utilisent l’éditeur système.
+- Bibliothèque présente les deux sens dans la lecture. Le numéro en tête indique la lecture sélectionnée et le pied de page indique les pages de texte. Haut et bas défilent ou changent de page. La molette doit transmettre ces événements à Java ME. Seules les notes utilisent l’éditeur système.
 - Lune affiche les phases estimées à partir de midi le premier jour du mois, par pas de 24 heures. Toucher les côtés du titre change de mois, toucher son centre revient au mois courant.
 
 ## Illustrations et commandes 0.10.0
@@ -102,7 +102,14 @@ Déposer les MP3 fournis dans le dossier music à côté de build.cmd puis recom
 - Dans Lune, sélectionner un jour pour lire la signification symbolique de sa phase.
 - Les images proviennent du jeu de Pamela Colman Smith et Arthur Edward Waite de 1909, via [sixseeds/tarot-api](https://github.com/sixseeds/tarot-api/tree/71825eed74683305b139a669b23ca5dc12f76857). Pour préparer les ressources avec PowerShell sur Windows, créer le dossier art et lancer ./prepare-cards.ps1 -Source suivi du chemin du répertoire cards de ce dépôt. Les 78 faces en PNG indexé de hauteur 254 et les 78 aperçus de hauteur 116 sont nécessaires. Les autres ressources locales restent requises.
 
+## Profil de naissance
+
+Les quatre champs du profil utilisent le thème actif. Le clavier tactile propose majuscules, accents et espace. Pour la date et l’heure, saisir les chiffres dans l’ordre. Le pavé ajoute les séparateurs. Valider conserve le champ dans le brouillon. Retour annule la saisie en cours. Enregistrer sur la page du profil sauvegarde le brouillon sur le téléphone. Quitter cette page sans enregistrer abandonne le brouillon.
+
 ## Historique
+
+- 0.10.1 — Éditeur plein écran pour le prénom, la date, l’heure et le lieu. Tests PC réussis avec les huit palettes, accents, année bissextile, heure incorrecte, annulation et saisie tactile. KEmulator Lite à 240 × 320 a affiché les claviers du prénom, de la date et de l’heure en sépia. Le clavier physique du M600i reste à vérifier.
+
 
 - 0.10.0 — Chargement avec progression avant le menu, préparation de la carte avant affichage, rafraîchissement lors du retour au premier plan. Illustrations individuelles, dos préservés, retrait de la couleur de fond personnalisée. Retour déplacé, sens interactif dans la bibliothèque et textes pour les huit phases.
   - Compilation et pré-vérification des deux éditions. Tests PC réussis sur les 156 fichiers des faces et aperçus, les deux sens, le retour tactile, les lectures et la persistance. KEmulator Lite à 240 × 320 a affiché le Cinq de Deniers dans les deux sens, le texte associé et la phase gibbeuse croissante. Les transitions entre applications, la position de l’icône et le démarrage audio sont à vérifier sur M600i.
