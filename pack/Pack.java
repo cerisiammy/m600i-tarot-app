@@ -46,6 +46,7 @@ class Pack {
             put(out,"icon.png",Files.readAllBytes(new File("icon.png").toPath()));
             for(File f:new File("art").listFiles()){
                 if(!f.isFile() || f.getName().startsWith("wasteland."))continue;
+                if(f.getName().matches("s?[0-9]+[.]png"))continue;
                 put(out,"art/"+f.getName(),Files.readAllBytes(f.toPath()));
             }
             ByteArrayOutputStream data=new ByteArrayOutputStream();
