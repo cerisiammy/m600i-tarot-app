@@ -111,8 +111,7 @@ final class Reading extends Canvas {
             while (end<s.length() && s.charAt(end)!='\n' && font.substringWidth(s,p,end+1-p)<=getWidth()-20) end++;
             if(end==p && s.charAt(p)!='\n')end++;
             if (end<s.length() && s.charAt(end)!='\n') {
-                int space = s.lastIndexOf(' ',end);
-                if (space>p) end=space;
+                end=Spread.wordBreak(s,p,end);
             }
             if(line<breaks.length){breaks[line++]=end;lines=line;}
             if(y+font.getHeight()>=0 && y<getHeight())line(g,s,p,end,y);
@@ -133,7 +132,11 @@ final class Reading extends Canvas {
         g.setColor(Spread.ink[app.book.theme]);
         if(setup){
             g.setFont(font);g.setColor(Spread.accents[app.book.theme]);
-            g.drawString("Retour",5,5,Graphics.LEFT|Graphics.TOP);
+            g.setFont(bold);g.drawString("Raccourci clavier",x,5,top);
+            g.setFont(font);g.setColor(Spread.tile[app.book.theme]);
+            g.fillRoundRect(6,getHeight()-34,getWidth()-12,31,9,9);
+            g.setColor(Spread.accents[app.book.theme]);
+            g.drawString("Retour",x,getHeight()-19-font.getHeight()/2,top);
         }
         if (setup) {
             wrap(g,candidate==0 ? "Appuie deux fois sur une touche libre pour remplacer une carte. Si rien ne change, essaie une autre touche." :
@@ -155,7 +158,9 @@ final class Reading extends Canvas {
         int fh=Math.max(50,bottom-y-(app.browsing?Math.max(28,font.getHeight()+8):font.getHeight()+4));
         int fw=Math.min(getWidth()-(app.multi()?56:32),fh*80/84);
         prepare(fw,fh);
-        Ornament.frame(g,getWidth(),(getWidth()-faceW)/2,y,fh,app.book.theme,app.book.frame);
+        int margin=(getWidth()-faceW)/2;
+        int inset=app.multi()?28:0;
+        Ornament.frame(g,getWidth()-inset,margin-inset,y,fh,app.book.theme,app.book.frame);
         if(face!=null)g.drawRegion(face,0,0,faceW,faceH,reversed?Sprite.TRANS_ROT180:Sprite.TRANS_NONE,x,y+(fh-faceH)/2,top);
         y+=fh+2;
         g.setColor(Spread.accents[app.book.theme]);g.setFont(font);
@@ -169,9 +174,9 @@ final class Reading extends Canvas {
         star(g,15,12,app.book.stars[code/2]);
         if(app.multi()){
             g.setColor(Spread.accents[app.book.theme]);
-            g.fillRoundRect(getWidth()-28-drawer,cardTop+16,35+drawer,70,12,12);
+            g.fillRoundRect(getWidth()-25-drawer,cardTop+16,32+drawer,70,12,12);
             g.setColor(Spread.sky[app.book.theme]);
-            g.drawString("<",getWidth()-14-drawer,cardTop+42,top);
+            g.drawString("<",getWidth()-12-drawer,cardTop+42,top);
         }
         if(app.browsing){
             button(g,1,3,x-5,"Précédente");
@@ -187,10 +192,13 @@ final class Reading extends Canvas {
     }
 
     private void star(Graphics g,int x,int y,boolean active){
+        drawStar(g,x,y,active,active?Spread.accents[app.book.theme]:Spread.ink[app.book.theme]);
+    }
+    static void drawStar(Graphics g,int x,int y,boolean active,int color){
         int[] dx=DX,dy=DY;
         for(int i=0;i<10;i++){
             int j=(i+1)%10;
-            g.setColor(active?Spread.accents[app.book.theme]:Spread.ink[app.book.theme]);
+            g.setColor(color);
             if(active)g.fillTriangle(x,y,x+dx[i],y+dy[i],x+dx[j],y+dy[j]);
             g.drawLine(x+dx[i],y+dy[i],x+dx[j],y+dy[j]);
 
@@ -227,7 +235,7 @@ final class Reading extends Canvas {
         }
         if(panelText==null){
         String label="Carte",body=Cards.description(code);
-        if(app.browsing)body=((code&1)==0?"À l’endroit":"À l’envers")+"\n"+Cards.description(code);
+
         if(app.kind==7)body=Spread.answer(code)+body;
         if(tab==0&&!app.browsing&&app.entry!=null){
             int extra=app.entry.detail(app.pos);
@@ -247,7 +255,7 @@ final class Reading extends Canvas {
         if(book)g.setColor(Spread.ink[app.book.theme]);
         if(tabs()>1&&tab==0)label=Spread.roles[app.kind][app.pos-1];
         if(tabs()>1)label=(tab+1)+"/"+tabs()+" · "+label;
-        if(bold.stringWidth(label)<w-90)g.setFont(bold);
+        if(label.indexOf('’')<0&&bold.stringWidth(label)<w-90)g.setFont(bold);
         g.drawString(label,w/2,9,top);g.setFont(font);
         int start=20+Math.max(fh,bold.getHeight());
         leafHeight=Math.max(1,(bottom-start)/fh)*fh;
@@ -307,7 +315,7 @@ final class Reading extends Canvas {
     }
 
     protected void pointerReleased(int x,int y) {
-        if(setup&&fromX<55&&x<55&&fromY<27&&y<27){app.backKey(this);return;}
+        if(setup&&fromY>=getHeight()-34&&y>=getHeight()-34){app.backKey(this);return;}
         if(setup)return;
         int dx=x-fromX,dy=y-fromY;
         boolean tap=Math.abs(dx)<10 && Math.abs(dy)<10;

@@ -169,7 +169,7 @@ final class Book {
             }
         }
         StringBuffer s=new StringBuffer();
-        s.append(history.size()).append(" tirages • ").append(total).append(" cartes\nÀ l’endroit : ").append(total-rev).append("\nÀ l’envers : ").append(rev).append("\n");
+        s.append(history.size()).append(history.size()==1?" tirage • ":" tirages • ").append(total).append(total==1?" carte":" cartes").append("\nÀ l’endroit : ").append(total-rev).append("\nÀ l’envers : ").append(rev).append("\n");
         for(int n=0;n<78;n++){
             int best=0;
             for(int i=1;i<78;i++)if(counts[i]>counts[best])best=i;

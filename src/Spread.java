@@ -15,6 +15,12 @@ final class Spread {
     static final int[] ink={0xfff3db,0xffebe0,0xf4f0d7,0xffefd5,0x40291c,0xfff5e1,0x223523,0xfff5de};
     static final int[] tile={0x202c44,0x4c2633,0x17433b,0x49392e,0xf4dfbc,0x664332,0xd1d8ba,0x353e70};
     static final int[] line={0x59607a,0x855460,0x547462,0x83684b,0xb98955,0xad815a,0x889269,0x727ba7};
+    static int wordBreak(String s,int start,int end){
+        int space=s.lastIndexOf(' ',end);
+        if(space>start&&space+1<s.length()&&"?!:;»".indexOf(s.charAt(space+1))>=0)
+            space=s.lastIndexOf(' ',space-1);
+        return space>start?space:end;
+    }
     static int blend(int base,int target,int amount){
         int result=0;
         for(int shift=0;shift<=16;shift+=8){
@@ -48,7 +54,7 @@ final class Spread {
             if((c&1)!=0)reversed++;
             if(i==0)b.append("• Au départ, observe ");
             else if(i==path.length-1)b.append("\n• Pour avancer, explore ");
-            else b.append("\n• Pense aussi à ce que représente ");
+            else b.append("\n• Prends aussi en compte ");
             b.append(topic(c)).append(" (").append(Cards.name(c/2)).append("). ");
         }
         b.append("\n\n");b.append(reversed==0?"Les cartes vont dans le même sens. Par quoi veux-tu commencer ?":

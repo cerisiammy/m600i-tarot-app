@@ -12,7 +12,7 @@ final class Picker extends Canvas {
     private final Font bold=Font.getFont(0,Font.STYLE_BOLD,Font.SIZE_MEDIUM);
     private int index,down=-1,from;
     int direction;
-    boolean adjust,calendar,journal,remove,statistics;
+    boolean catalogue,adjust,calendar,journal,remove,statistics;
     private Image[] thumbnails;
     private int cachedBase=-1;
     private Image miniature(int i){
@@ -47,7 +47,7 @@ final class Picker extends Canvas {
     void replace(int i,String s){rows.setElementAt(s,i);repaint();}
     void setSelectedIndex(int i,boolean selected){if(i>=0 && i<rows.size())index=i;}
     int getSelectedIndex(){return index;}
-    private int capacity(){return statistics?Math.max(1,(getHeight()-70)/55):grid?8:Math.max(1,(getHeight()-70)/Math.max(32,font.getHeight()*2+3));}
+    private int capacity(){return adjust&&getHeight()-70>=6*(font.getHeight()+9)?6:statistics?Math.max(1,(getHeight()-70)/55):grid?8:Math.max(1,(getHeight()-70)/Math.max(32,font.getHeight()*2+3));}
     private int end(){return getHeight()-34;}
     private void label(Graphics g,String s,int x,int y,int width){
         int n=s.length();
@@ -81,8 +81,16 @@ final class Picker extends Canvas {
             g.setColor(on?accent:Spread.tile[t]);g.fillRoundRect(x,y,width,height-4,10,10);
             g.setColor(on?bg:ink);
             Image im=(Image)images.elementAt(i);
-            if(im!=null)g.drawImage(im,x+5,cy-9,Graphics.TOP|Graphics.LEFT);
-            if(grid && height>=48){
+            if(im!=null){
+                if(on){g.setColor(bg);g.fillRoundRect(x+3,cy-11,22,22,8,8);}
+                g.drawImage(im,x+5,cy-9,Graphics.TOP|Graphics.LEFT);
+            }
+            String text=(String)rows.elementAt(i);
+            if(catalogue&&text.startsWith("* ")){
+                Reading.drawStar(g,x+15,cy,true,on?bg:ink);
+                text=text.substring(2);
+            }
+            if(grid && height>=48 && font.stringWidth(text)<=width-8){
                 int[] layout=Spread.layouts[i];
                 for(int j=0;j<layout.length;j++){
                     int col=layout[j]%10,row=layout[j]/10;
@@ -94,6 +102,7 @@ final class Picker extends Canvas {
             if(statistics&&i>0){
                 String title=(String)rows.elementAt(i);
                 if(font.stringWidth(title)>width-8)title=title.substring(0,10)+title.substring(16);
+                if(font.stringWidth(title)>width-8)title=title.substring(13);
                 g.drawString(title,w/2,y+2,Graphics.HCENTER|Graphics.TOP);
                 try{g.drawImage(miniature(i),w/2,y+height-27,Graphics.HCENTER|Graphics.TOP);}
                 catch(OutOfMemoryError low){thumbnails=null;cachedBase=-1;}
@@ -101,17 +110,17 @@ final class Picker extends Canvas {
             }
             if(journal){
                 label(g,(String)rows.elementAt(i),x+(width-60)/2,cy,width-64);
-                label(g,"Effacer",w-36,cy,57);continue;
+                g.drawLine(w-67,y+5,w-67,y+height-9);label(g,"Effacer",w-36,cy,57);continue;
             }
             boolean arrows=adjust&&i<4;
             if(arrows){g.drawString("<",x+8,cy-font.getHeight()/2,Graphics.TOP|Graphics.LEFT);g.drawString(">",x+width-16,cy-font.getHeight()/2,Graphics.TOP|Graphics.LEFT);}
-            label(g,(String)rows.elementAt(i),x+width/2+(im!=null?10:0),cy,width-(arrows?40:im!=null?32:8));
+            label(g,text,x+width/2+(im!=null?10:0),cy,width-(arrows?40:im!=null?32:8));
         }
         g.setColor(Spread.tile[t]);g.fillRoundRect(6,end(),w-12,31,9,9);
-        g.setColor(accent);label(g,"Retour",w/2,end()+15,80);
+        g.setColor(accent);label(g,rows.size()>cap?"Retour · "+(base/cap+1)+"/"+((rows.size()+cap-1)/cap):"Retour",w/2,end()+15,w-120);
         if(rows.size()>cap){
-            label(g,"< "+(base/cap+1),32,end()+15,50);
-            label(g,((rows.size()+cap-1)/cap)+" >",w-32,end()+15,50);
+            label(g,"<",32,end()+15,50);
+            label(g,">",w-32,end()+15,50);
         }
     }
     private int hit(int x,int y){

@@ -158,6 +158,12 @@ class Touch {
       for(int t=0;t<8;t++){profileApp.book.theme=t;field.paint(new Graphics());}
       field.keyPressed(13);if(!output[i].equals(owner.result))throw new Error(output[i]);
    }
+   ProfileField note=new ProfileField(profileApp,owner,4,"Été\n");
+   for(int j=0;j<800;j++)note.keyPressed('a');
+   if(note.content().length()!=768)throw new Error("note limit");
+   note.keyPressed(8);note.keyPressed('!');
+   if(!note.content().endsWith("!"))throw new Error("note edit");
+   if(Spread.wordBreak("une transition ? ici",0,15)!=3)throw new Error("punctuation");
    ProfileField invalid=new ProfileField(profileApp,owner,1,"29/02/1900");invalid.keyPressed(13);
    ProfileField time=new ProfileField(profileApp,owner,2,"24:00");time.keyPressed(13);
    if(owner.saves!=4)throw new Error("validation");
@@ -173,9 +179,9 @@ class Touch {
     Graphics g=new Graphics();lib.page.paint(g);
     lib.page.pointerPressed(120,210);lib.page.pointerReleased(120,210);lib.page.paint(g);
     if((lib.last[1]&255)!=137||g.transform!=3)throw new Error("verso");
-    lib.page.open(0);lib.page.paint(g);if(!g.text.startsWith("À l’envers"))throw new Error();
+    lib.page.open(0);lib.page.paint(g);if(!g.heading.equals("< À l’envers >")||!g.text.equals(Cards.description(137)))throw new Error();
     lib.page.pointerPressed(120,16);lib.page.pointerReleased(120,16);lib.page.paint(g);
-    if(!g.text.startsWith("À l’endroit")||(lib.last[1]&255)!=136)throw new Error();
+    if(!g.heading.equals("< À l’endroit >")||!g.text.equals(Cards.description(136))||(lib.last[1]&255)!=136)throw new Error();
     lib.page.dismiss();lib.page.pointerPressed(20,209);lib.page.pointerReleased(20,209);
     if(lib.returns!=1)throw new Error("retour bas");
     System.out.println("OK orientation et retour bibliothèque");
@@ -269,8 +275,9 @@ class Touch {
  if(t.sounds!=10)throw new Error();
  if(t.single!=4)throw new Error();
  System.out.println("OK 0, space, +, Space name, repeat, unrelated key");
+ int returnsBefore=t.returns;
  r.configure();r.pointerPressed(60,240);r.pointerReleased(60,240);
- if(t.full!=1||t.single!=4)throw new Error();
+ if(t.returns!=returnsBefore+1||t.full!=1||t.single!=4)throw new Error();
  r.keyPressed(-77);
  r.keyRepeated(-77);
  if(t.shortcut!=0) throw new Error();
@@ -327,8 +334,8 @@ class Graphics {
  void setColor(int c){}
  void setFont(Font f){}
  Font getFont(){return new Font();}
- String footer="";
- void drawString(Object... a){if(a[0].toString().startsWith("Retour"))footer=a[0].toString();}
+ String footer="",heading="";
+ void drawString(Object... a){if(a[0].toString().startsWith("< À"))heading=a[0].toString();if(a[0].toString().startsWith("Retour"))footer=a[0].toString();}
  void drawSubstring(Object... a){text=(String)a[0];}
  void fillRect(int... a){}
  void fillRoundRect(int... a){}

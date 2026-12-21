@@ -20,7 +20,7 @@ final class Desk implements CommandListener {
     private ProfileField field;
     private int fieldIndex;
     private String[] draft;
-    private TextBox note;
+    private ProfileField note;
     private int[] ids=new int[78];
     private int size;
     boolean onlyStars;
@@ -42,7 +42,7 @@ final class Desk implements CommandListener {
                 for(int i=0;i<8;i++)list.append(Spread.names[i],null);
                 show(list);break;
             case 1:
-                if(b.history.size()==0)empty("Pas encore de tirage.");
+                if(b.history.size()==0){startForm("Dernier tirage",99);form.append("Pas encore de tirage.");show(form);}
                 else app.open(b.at(0),false);
                 break;
             case 2:archiveIndex=0;history();break;
@@ -57,7 +57,7 @@ final class Desk implements CommandListener {
             case 9:options();break;
         }
     }
-    private void empty(String s){startForm("Tarot",99);form.append(s);show(form);}
+    private void empty(String s){startForm("Favoris",99);form.append(s);show(form);}
     private boolean statsOrigin;
     private Book.Entry pending;
     private int archiveIndex;
@@ -83,7 +83,7 @@ final class Desk implements CommandListener {
     }
     void history(){
         statsOrigin=false;
-        if(b.history.size()==0){empty("Tes tirages seront enregistrés ici.");return;}
+        if(b.history.size()==0){startForm("Journal",99);form.append("Tes tirages seront enregistrés ici.");show(form);return;}
         startList("Journal et notes",2);list.journal=true;
         for(int i=0;i<b.history.size();i++){
             Book.Entry e=b.at(i);
@@ -93,7 +93,7 @@ final class Desk implements CommandListener {
     }
     void catalogue(boolean starred){
         onlyStars=starred;size=0;
-        startList(starred?"Favoris":"Bibliothèque • 78",3);
+        startList(starred?"Favoris":"Bibliothèque • 78",3);list.catalogue=true;
         for(int i=0;i<78;i++)if(!starred||b.stars[i]){
             ids[size++]=i;
             list.append((b.stars[i]?"* ":"")+Cards.name(i),null);
@@ -111,8 +111,8 @@ final class Desk implements CommandListener {
         catalogue(true);
     }
     void note(){
-        mode=10;note=new TextBox("Note du tirage",app.entry.note,768,TextField.ANY);
-        note.addCommand(save);show(note);
+        mode=10;note=new ProfileField(app,this,4,app.entry.note);
+        show(note);
     }
     void tracks(){
         startList("Musique de fond",11);
@@ -136,6 +136,10 @@ final class Desk implements CommandListener {
         fieldIndex=0;profileList();
     }
     void finishField(ProfileField source,String result){
+        if(source==note){
+            commandAction(result==null?back:save,note);
+            return;
+        }
         if(field!=source)return;
         if(result!=null)draft[fieldIndex]=result;
         field=null;profileList();
@@ -159,7 +163,7 @@ final class Desk implements CommandListener {
     private int iconTheme=-1;
     private final int[] phaseIds=new int[31];
     private void calendar(){
-        startList(Almanac.months[month-1]+" "+year+" • estimé",7);
+        startList(Almanac.months[month-1]+" "+year,7);
         list.calendar=true;
         Calendar c=Calendar.getInstance();
         int today=c.get(Calendar.YEAR)==year&&c.get(Calendar.MONTH)+1==month?c.get(Calendar.DAY_OF_MONTH):0;
@@ -221,7 +225,7 @@ final class Desk implements CommandListener {
         }
         if(mode==16){statistics();return;}
         if(c==back){
-            if(mode==10||mode==12)app.screen.setCurrent(app.page);
+            if(mode==10||mode==12){note=null;app.screen.setCurrent(app.page);}
             else if(mode==13)profileList();
             else if(mode==8&&profileFromDay)daily();
             else if(mode==11)app.audioMenu();
@@ -243,7 +247,7 @@ final class Desk implements CommandListener {
         if(mode==7){
             if(c==null)c=list.direction==0?now:list.direction<0?before:after;
             if(c==now){main(7);return;}
-            if(c==Picker.select){app.warn(Almanac.two(list.getSelectedIndex()+1)+" "+Almanac.months[month-1]+" "+year+"\n"+Almanac.phases[phaseIds[list.getSelectedIndex()]]+"\n\nLecture symbolique\n"+Almanac.meanings[phaseIds[list.getSelectedIndex()]],list);return;}
+            if(c==Picker.select){app.warn("Phase estimée",Almanac.two(list.getSelectedIndex()+1)+" "+Almanac.months[month-1]+" "+year+"\n"+Almanac.phases[phaseIds[list.getSelectedIndex()]]+"\n\nLecture symbolique\n"+Almanac.meanings[phaseIds[list.getSelectedIndex()]],list);return;}
             if(c!=before&&c!=after)return;
             month+=c==before?-1:1;
             if(month==0){month=12;year--;}
@@ -253,8 +257,8 @@ final class Desk implements CommandListener {
         if(c==save){
             if(mode==10){
                 String old=app.entry.note;
-                app.entry.note=note.getString();
-                try{b.save(app.entry);app.screen.setCurrent(app.page);}
+                app.entry.note=note.content();
+                try{b.save(app.entry);note=null;app.screen.setCurrent(app.page);}
                 catch(Exception e){app.entry.note=old;app.warn("Note non enregistrée. Réessaie.",note);}
                 return;
             }

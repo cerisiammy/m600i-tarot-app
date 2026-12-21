@@ -2,7 +2,7 @@ import javax.microedition.lcdui.*;
 
 // Les modifications restent locales jusqu’à Valider, puis Enregistrer sur le profil.
 final class ProfileField extends Canvas {
-    static final String[] titles={"Prénom","Date de naissance","Heure de naissance","Lieu de naissance"};
+    static final String[] titles={"Prénom","Date de naissance","Heure de naissance","Lieu de naissance","Note du tirage"};
     private static final String letters="abcdefghijklmnopqrstuvwxyz-' .";
     private static final String accents="àâäæçéèêëîïôöœùûüÿñáíóúãõøß,()";
     private final Tarot app;
@@ -13,12 +13,12 @@ final class ProfileField extends Canvas {
     private final Font bold=Font.getFont(0,Font.STYLE_BOLD,Font.SIZE_MEDIUM);
     private final StringBuffer value=new StringBuffer();
     private int cursor,focus,down=-1;
-    private boolean upper,special;
+    private boolean upper,special,symbols;
     private String error="";
     ProfileField(Tarot app,Desk owner,int kind,String initial){
         this.app=app;this.owner=owner;this.kind=kind;
         numeric=kind==1||kind==2;cols=numeric?3:6;rows=numeric?4:5;
-        limit=kind==1?8:kind==2?4:kind==0?32:64;
+        limit=kind==4?768:kind==1?8:kind==2?4:kind==0?32:64;
         for(int i=0;i<initial.length();i++){
             char ch=initial.charAt(i);
             if(!numeric||ch>='0'&&ch<='9')value.append(ch);
@@ -28,7 +28,7 @@ final class ProfileField extends Canvas {
     }
     private int base(){return cols*rows;}
     private int actions(){return base()+(numeric?0:4);}
-    private int top(){return Math.min(96,getHeight()/3);}
+    private int top(){return kind==4?Math.min(125,getHeight()*2/5):Math.min(96,getHeight()/3);}
     private int bottom(){return getHeight()-36;}
     private int gridEnd(){return bottom()-(numeric?0:32);}
     private String formatted(int length){
@@ -41,9 +41,10 @@ final class ProfileField extends Canvas {
     }
     private String keyLabel(int i){
         if(i==actions())return "Retour";
-        if(i==actions()+1)return "Valider";
+        if(i==actions()+1)return kind==4?"Enregistrer":"Valider";
         if(numeric)return i==9?"Vider":i==10?"0":i==11?"Effacer":""+(i+1);
-        if(i>=base())return i==30?(upper?"abc":"ABC"):i==31?(special?"A–Z":"Éà"):i==32?"Espace":"Effacer";
+        if(i>=base())return i==30?(upper?"abc":"ABC"):i==31?(special?(kind==4?"123":"A–Z"):symbols?"A–Z":"Éà"):i==32?"Espace":"Effacer";
+        if(symbols)return i==29?"NL":""+"1234567890.,?!:;+-/()@#%&*=_'".charAt(i);
         char ch=(special?accents:letters).charAt(i);
         if(ch==' ')return "_";
         return ""+(upper?Character.toUpperCase(ch):ch);
@@ -56,13 +57,45 @@ final class ProfileField extends Canvas {
         g.setColor(on?Spread.sky[t]:Spread.ink[t]);
         g.drawString(keyLabel(i),x+w/2,y+(height-font.getHeight())/2,Graphics.TOP|Graphics.HCENTER);
     }
+    String content(){return value.toString();}
+    private void drawNote(Graphics g,int w,int t){
+        int fh=font.getHeight(),n=Math.max(1,(top()-32)/fh);
+        int[] starts=new int[n],ends=new int[n];
+        String s=content();
+        int p=0,row=0,current=0;
+        do{
+            int end=p,width=font.stringWidth("|");
+            while(end<s.length()&&s.charAt(end)!='\n'){
+                width+=font.substringWidth(s,end,1);
+                if(width>w-50)break;
+                end++;
+            }
+            int next=end;
+            if(end==s.length()||s.charAt(end)=='\n')next++;
+            else if(end==p)next=++end;
+            if(cursor>=p)current=row;
+            starts[row%n]=p;ends[row%n]=end;
+            row++;p=next;
+        }while(p<=s.length()&&(p<=cursor||row<n));
+        g.setColor(Spread.tile[t]);g.fillRoundRect(2,30,w-4,top()-31,8,8);
+        g.setColor(Spread.ink[t]);
+        for(int i=Math.max(0,row-n);i<row;i++){
+            int a=starts[i%n],b=ends[i%n];
+            String line=i==current?s.substring(a,cursor)+"|"+s.substring(cursor,b):s.substring(a,b);
+            g.drawString(line,24,31+(i-Math.max(0,row-n))*fh,Graphics.TOP|Graphics.LEFT);
+        }
+        g.drawString("<",5,top()/2,Graphics.TOP|Graphics.LEFT);
+        g.drawString(">",w-16,top()/2,Graphics.TOP|Graphics.LEFT);
+    }
     protected void showNotify(){repaint();}
     protected void paint(Graphics g){
         int w=getWidth(),t=app.book.theme,anchor=Graphics.HCENTER|Graphics.TOP;
         g.setColor(Spread.sky[t]);g.fillRect(0,0,w,getHeight());
         g.setColor(Spread.accents[t]);g.setFont(bold);
-        g.drawString(titles[kind],w/2,6,anchor);
+        g.drawString(kind==4?"Note · "+value.length()+"/768":titles[kind],w/2,4,anchor);
         g.setFont(font);
+        if(kind==4)drawNote(g,w,t);
+        else{
         int y=top()-54;
         g.setColor(Spread.tile[t]);g.fillRoundRect(5,y,w-10,29,8,8);
         g.setColor(Spread.ink[t]);
@@ -74,6 +107,7 @@ final class ProfileField extends Canvas {
         g.drawString(text,w/2,y+(29-font.getHeight())/2,anchor);
         g.setColor(Spread.accents[t]);
         g.drawString(error.length()>0?error:kind==1?"JJ / MM / AAAA":kind==2?"HH : MM":kind==0?"Facultatif":"Ville de naissance",w/2,y+31,anchor);
+        }
         for(int r=0;r<rows;r++){
             int a=top()+r*(gridEnd()-top())/rows,b=top()+(r+1)*(gridEnd()-top())/rows;
             for(int c=0;c<cols;c++)drawKey(g,r*cols+c,c,cols,a,b-a);
@@ -90,15 +124,15 @@ final class ProfileField extends Canvas {
     private void insert(char ch){
         if(value.length()>=limit)return;
         if(numeric&&(ch<'0'||ch>'9'))return;
-        value.insert(cursor++,ch);upper=ch==' '||ch=='-'||ch==39;
-        special=false;error="";repaint();
+        value.insert(cursor++,ch);upper=kind==4?ch=='\n':ch==' '||ch=='-'||ch==39;
+        special=symbols=false;error="";repaint();
     }
     private void erase(){
         if(cursor>0)value.deleteCharAt(--cursor);
         upper=cursor==0;error="";repaint();
     }
     private void submit(){
-        String s=formatted(value.length()).trim();
+        String s=kind==4?content():formatted(value.length()).trim();
         if(kind==1&&!Almanac.valid(s,"00:00","x"))error="Date invalide";
         else if(kind==2&&!Almanac.valid("01/01/2000",s,"x"))error="Heure invalide";
         else if(kind==3&&s.length()==0)error="Indique un lieu";
@@ -111,21 +145,27 @@ final class ProfileField extends Canvas {
         if(numeric&&i==9){value.setLength(0);cursor=0;error="";}
         else if(numeric&&i==11||!numeric&&i==33)erase();
         else if(!numeric&&i==30)upper=!upper;
-        else if(!numeric&&i==31)special=!special;
-        else if(!numeric&&(i==32||!special&&i==28))insert(' ');
+        else if(!numeric&&i==31){
+            if(symbols)symbols=false;
+            else if(special){special=false;symbols=kind==4;}
+            else special=true;
+        }
+        else if(symbols&&i==29)insert('\n');
+        else if(!numeric&&(i==32||!special&&!symbols&&i==28))insert(' ');
         else insert(keyLabel(i).charAt(0));
         repaint();
     }
     protected void pointerPressed(int x,int y){down=hit(x,y);repaint();}
     protected void pointerReleased(int x,int y){
         int i=down;down=-1;
+        if(kind==4&&i<0&&y>=30&&y<top())cursor=Math.max(0,Math.min(value.length(),cursor+(x<getWidth()/2?-1:1)));
         if(i>=0&&i==hit(x,y)){focus=i;app.sparkle();choose(i);}
         repaint();
     }
     protected void keyPressed(int k){
         if(k==-11||k==-7){owner.finishField(this,null);return;}
         if(k==8||k==-8||k==127){erase();return;}
-        if(k==10||k==13){submit();return;}
+        if(k==10||k==13){if(kind==4)insert('\n');else submit();return;}
         if(k>=32&&k<=65535){insert((char)k);return;}
         int a=getGameAction(k);
         if(a==LEFT||a==RIGHT)cursor=Math.min(value.length(),Math.max(0,cursor+(a==LEFT?-1:1)));
@@ -133,5 +173,5 @@ final class ProfileField extends Canvas {
         else if(a==FIRE){if(focus<actions())submit();else choose(focus);}
         repaint();
     }
-    protected void keyRepeated(int k){if(k==8||k==-8||k==127)erase();}
+    protected void keyRepeated(int k){if(k==8||k==-8||k==127)erase();else if(kind==4&&(getGameAction(k)==LEFT||getGameAction(k)==RIGHT))keyPressed(k);}
 }

@@ -4,7 +4,7 @@ MIDlet hors ligne, MIDP 2.0 et CLDC 1.1. Les 78 cartes reprennent les noms et l�
 
 ## Contenu du dépôt
 
-La version 0.10.1 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
+La version 0.10.2 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
 
 ### Préparer une compilation locale
 
@@ -108,6 +108,7 @@ Les quatre champs du profil utilisent le thème actif. Le clavier tactile propos
 
 ## Historique
 
+- 0.10.2 — Les titres sur deux lignes disposent de toute la hauteur de leur case. Le calendrier distingue la lune sélectionnée et le volet des lectures laisse une marge au décor. Les listes affichent la page et le total. La vue d’ensemble conserve la position avec les noms longs. Corrections des accords, des coupures de ponctuation, du retour des raccourcis et des favoris. Les notes utilisent le clavier plein écran du profil. Toucher Éà puis 123 pour les symboles et NL pour une nouvelle ligne. Les flèches déplacent le curseur. Retour annule la saisie.
 - 0.10.1 — Éditeur plein écran pour le prénom, la date, l’heure et le lieu. Tests PC réussis avec les huit palettes, accents, année bissextile, heure incorrecte, annulation et saisie tactile. KEmulator Lite à 240 × 320 a affiché les claviers du prénom, de la date et de l’heure en sépia. Le clavier physique du M600i reste à vérifier.
 
 

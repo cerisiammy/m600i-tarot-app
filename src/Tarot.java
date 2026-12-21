@@ -237,7 +237,10 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
     private Sheet notice;
     private Displayable resumeTarget;
     void warn(String message, Displayable target) {
-        notice=new Sheet(this,"Tarot",this,back);notice.append(message);
+        warn("Tarot",message,target);
+    }
+    void warn(String title,String message,Displayable target){
+        notice=new Sheet(this,title,this,back);notice.append(message);
         notice.addCommand(back);notice.setCommandListener(this);resumeTarget=target;screen.setCurrent(notice);
     }
 

@@ -11,7 +11,7 @@ final class Layout extends Canvas {
         app=a;focus=a.pos-1;spots=Spread.layouts[a.kind];axes=Spread.paths(a.kind);
         setFullScreenMode(true);
     }
-    private int footer(){return getHeight()-font.getHeight()-45;}
+    private int footer(){return getHeight()-2*font.getHeight()-45;}
     int x(int i){return (spots[i]%10*2+1)*getWidth()/(app.kind==2||app.kind==4?10:6);}
     int y(int i){
         if(app.kind==2)return footer()/2;
@@ -60,8 +60,11 @@ final class Layout extends Canvas {
         }
         g.setColor(ink);
         String s=label();
-        if(font.stringWidth(s)>w-4 && axis<0 && !all)s=Cards.name((app.last[focus+1]&255)/2);
-        g.drawString(s,w/2,footer()+1,anchor);
+        if(font.stringWidth(s)>w-4 && axis<0 && !all){
+            g.drawString(Spread.roles[app.kind][focus],w/2,footer()+1,anchor);
+            s=Cards.name((app.last[focus+1]&255)/2);
+        }
+        g.drawString(s,w/2,footer()+font.getHeight()+1,anchor);
         for(int i=0;i<3;i++){
             int left=i==0?4:i==1?49:w-45;
             int width=i==1?w/2-49:41;

@@ -21,8 +21,7 @@ final class Sheet extends Canvas {
             int end=p;
             while(end<s.length()&&s.charAt(end)!='\n'&&small.substringWidth(s,p,end-p+1)<=getWidth()-26)end++;
             if(end<s.length()&&s.charAt(end)!='\n'){
-                int space=s.lastIndexOf(' ',end);
-                if(space>p)end=space;
+                end=Spread.wordBreak(s,p,end);
             }
             lines.addElement(s.substring(p,end));
             p=end==p||end<s.length()&&(s.charAt(end)==' '||s.charAt(end)=='\n')?end+1:end;
@@ -35,7 +34,7 @@ final class Sheet extends Canvas {
     protected void paint(Graphics g){
         int t=app.book.theme,w=getWidth(),anchor=Graphics.HCENTER|Graphics.TOP;
         g.setColor(Spread.sky[t]);g.fillRect(0,0,w,getHeight());
-        g.setFont(bold);g.setColor(Spread.accents[t]);g.drawString(title,w/2,6,anchor);
+        g.setFont(title.indexOf('’')>=0||bold.stringWidth(title)>w-10?small:bold);g.setColor(Spread.accents[t]);g.drawString(title,w/2,6,anchor);
         g.drawLine(12,31,w-13,31);
         g.setFont(small);g.setColor(Spread.ink[t]);g.setClip(0,36,w,top()-37);
         for(int i=scroll/small.getHeight();i<lines.size();i++){
