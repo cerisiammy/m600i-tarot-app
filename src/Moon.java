@@ -23,7 +23,7 @@ final class Moon extends Canvas implements Runnable {
     private long previous,elapsed;
 
     Moon(Tarot app,Display display,int count) {
-        this.app=app; int t=app.book.theme; SKY=Spread.sky[t]; GOLD=Spread.accents[t]; IVORY=Spread.ink[t]; outline=Spread.line[t];
+        setFullScreenMode(true);this.app=app; int t=app.book.theme; SKY=Spread.sky[t]; GOLD=Spread.accents[t]; IVORY=Spread.ink[t]; outline=Spread.line[t];
         this.display=display;
         this.count=count;
     }
@@ -99,6 +99,7 @@ final class Moon extends Canvas implements Runnable {
 
     private int centerY(){return getHeight()*149/320;}
     protected void pointerPressed(int x,int y){
+        if(x<62&&y>=getHeight()-32){app.backKey(this);return;}
         glitter.touch(this,x,y);
         app.sparkle();
         int dx=x-getWidth()/2,dy=y-centerY();
@@ -182,6 +183,7 @@ final class Moon extends Canvas implements Runnable {
         g.drawString(prompt,x,textY,anchor);
         g.setFont(small);
         for(int j=0;j<7;j++) star(g,x-48+j*16,h-10,3,j*72<=f*7?GOLD:outline);
+        g.drawString("Retour",31,h-small.getHeight()-6,anchor);
         glitter.paint(g,this);
     }
 }

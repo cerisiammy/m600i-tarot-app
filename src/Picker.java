@@ -12,16 +12,41 @@ final class Picker extends Canvas {
     private final Font bold=Font.getFont(0,Font.STYLE_BOLD,Font.SIZE_MEDIUM);
     private int index,down=-1,from;
     int direction;
-    boolean adjust;
+    boolean adjust,calendar,journal,remove,statistics;
+    private Image[] thumbnails;
+    private int cachedBase=-1;
+    private Image miniature(int i){
+        int base=index/capacity()*capacity();
+        if(cachedBase!=base){cachedBase=base;thumbnails=new Image[capacity()];}
+        int k=i-base;
+        if(thumbnails[k]!=null)return thumbnails[k];
+        byte[] data=app.book.at(i-1).cards;
+        Image strip=Image.createImage((data.length-1)*17,21);
+        Graphics g=strip.getGraphics();
+        g.setColor(Spread.line[app.book.theme]);g.fillRect(0,0,strip.getWidth(),21);
+        int[] row=new int[92],line=new int[16];
+        for(int j=1;j<data.length;j++){
+            int code=data[j]&255;
+            try{
+                Image src=app.page.illustrate(code/2);
+                for(int y=0;y<21;y++){
+                    src.getRGB(row,0,92,0,((code&1)==0?y:20-y)*116/21,92,1);
+                    for(int x=0;x<16;x++)line[x]=row[((code&1)==0?x:15-x)*92/16];
+                    g.drawRGB(line,0,16,(j-1)*17,y,16,1,false);
+                }
+            }catch(java.io.IOException missing){}
+        }
+        thumbnails[k]=strip;return strip;
+    }
     static final Command select=new Command("Choisir",Command.OK,1);
     Picker(Tarot app,String title,boolean grid,CommandListener owner,Command back){
-        this.app=app;this.title=title;this.grid=grid;this.owner=owner;this.back=back;
+        setFullScreenMode(true);this.app=app;this.title=title;this.grid=grid;this.owner=owner;this.back=back;
     }
     void append(String s,Image image){rows.addElement(s);images.addElement(image);}
     void replace(int i,String s){rows.setElementAt(s,i);repaint();}
     void setSelectedIndex(int i,boolean selected){if(i>=0 && i<rows.size())index=i;}
     int getSelectedIndex(){return index;}
-    private int capacity(){return grid?8:Math.max(1,(getHeight()-70)/Math.max(32,font.getHeight()*2+3));}
+    private int capacity(){return statistics?Math.max(1,(getHeight()-70)/55):grid?8:Math.max(1,(getHeight()-70)/Math.max(32,font.getHeight()*2+3));}
     private int end(){return getHeight()-34;}
     private void label(Graphics g,String s,int x,int y,int width){
         int n=s.length();
@@ -43,9 +68,10 @@ final class Picker extends Canvas {
         int n=grid?4:Math.min(cap,Math.max(1,rows.size())),height=Math.min(grid?65:53,(end()-34)/n);
         int bg=Spread.sky[t],accent=Spread.accents[t],ink=Spread.ink[t];
         g.setColor(bg);g.fillRect(0,0,w,h);g.setColor(accent);
-        if(bold.stringWidth(title)<w-86)Ornament.corners(g,6,w-7,4,accent);
-        g.setFont(bold.stringWidth(title)<w-6?bold:font);
+        if(!calendar&&bold.stringWidth(title)<w-86)Ornament.corners(g,6,w-7,4,accent);
+        g.setFont(bold.stringWidth(title)<w-(calendar?48:6)?bold:font);
         g.drawString(title,w/2,6,Graphics.TOP|Graphics.HCENTER);g.setFont(font);
+        if(calendar){label(g,"<",15,15,20);label(g,">",w-15,15,20);}
         for(int i=base;i<rows.size()&&i<base+cap;i++){
             int k=i-base,x=grid?5+k%2*(w/2):6,y=34+(grid?k/2:k)*height;
             int width=grid?w/2-10:w-12,cy=y+(height-4)/2;
@@ -63,6 +89,18 @@ final class Picker extends Canvas {
                 }
                 cy+=9;
             }
+            if(statistics&&i>0){
+                String title=(String)rows.elementAt(i);
+                if(font.stringWidth(title)>width-8)title=title.substring(0,10)+title.substring(16);
+                g.drawString(title,w/2,y+2,Graphics.HCENTER|Graphics.TOP);
+                try{g.drawImage(miniature(i),w/2,y+height-27,Graphics.HCENTER|Graphics.TOP);}
+                catch(OutOfMemoryError low){thumbnails=null;cachedBase=-1;}
+                continue;
+            }
+            if(journal){
+                label(g,(String)rows.elementAt(i),x+(width-60)/2,cy,width-64);
+                label(g,"Effacer",w-36,cy,57);continue;
+            }
             boolean arrows=adjust&&i<4;
             if(arrows){g.drawString("<",x+8,cy-font.getHeight()/2,Graphics.TOP|Graphics.LEFT);g.drawString(">",x+width-16,cy-font.getHeight()/2,Graphics.TOP|Graphics.LEFT);}
             label(g,(String)rows.elementAt(i),x+width/2+(im!=null?10:0),cy,width-(arrows?40:im!=null?32:8));
@@ -77,7 +115,7 @@ final class Picker extends Canvas {
     private int hit(int x,int y){
         int cap=capacity(),n=grid?4:Math.min(cap,Math.max(1,rows.size()));
         if(y>=end())return rows.size()>cap&&x<60?-2:rows.size()>cap&&x>=getWidth()-60?-3:-4;
-        if(y<34)return -1;
+        if(y<34)return calendar?-5:-1;
         int height=Math.min(grid?65:53,(end()-34)/n);
         int r=(y-34)/height;
         if(r>=n)return -1;
@@ -92,15 +130,17 @@ final class Picker extends Canvas {
     private void choose(int d){direction=d;app.sparkle();owner.commandAction(select,this);}
     protected void pointerPressed(int x,int y){from=y;down=hit(x,y);if(down>=0)index=down;repaint();}
     protected void pointerReleased(int x,int y){
-        int i=down;down=-1;
+        int i=down;down=-1;remove=journal&&x>=getWidth()-68;
         if(Math.abs(y-from)>35){page(y<from?1:-1);return;}
         if(i!=hit(x,y))return;
-        if(i==-4)owner.commandAction(back,this);
+        if(i==-5){direction=x<50?-1:x>getWidth()-50?1:0;owner.commandAction(null,this);}
+        else if(i==-4)owner.commandAction(back,this);
         else if(i==-2||i==-3)page(i==-2?-1:1);
         else if(i>=0)choose(x<getWidth()/3?-1:1);
     }
     protected void keyPressed(int key){
         if(key==-11||key==-7){owner.commandAction(back,this);return;}
+        remove=journal&&key=='*';if(remove){choose(1);return;}
         int a=getGameAction(key);
         if(a==FIRE||key=='5'){choose(1);return;}
         if(a==LEFT||a==RIGHT){

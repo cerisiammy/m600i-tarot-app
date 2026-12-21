@@ -32,7 +32,13 @@ final class Spread {
             (id>=22 && ((id-22)%14==4 || (id>=50 && id<=59 && id!=50 && id!=55)));
         boolean yes=!hard && (code&1)==0;
         return (yes?"Plutôt oui. ":"Plutôt non, pour le moment. ")+
-            (hard?"La carte souligne une difficulté liée à ":(code&1)!=0?"L’envers invite à revoir ":"Le tirage soutient ")+topic(code)+". ";
+            (hard?"La carte invite à examiner ":(code&1)!=0?"L’envers invite à revoir ":"Le tirage soutient ")+topic(code)+". ";
+    }
+    static String pathName(int kind,int index){
+        String label=kind==3&&index>=2||kind==4&&index>=3?"Diagonale":"Ligne";
+        int[] p=paths(kind)[index];
+        for(int i=0;i<p.length;i++)label+=(i==0?" ":"–")+p[i];
+        return label;
     }
     static String axis(byte[] cards,int[] path){
         StringBuffer b=new StringBuffer();
@@ -40,14 +46,14 @@ final class Spread {
         for(int i=0;i<path.length;i++){
             int c=cards[path[i]]&255;
             if((c&1)!=0)reversed++;
-            if(i==0)b.append("Le point de départ est ");
-            else if(i==path.length-1)b.append("Pour avancer, explore ");
-            else b.append("Prends aussi en compte ");
+            if(i==0)b.append("• Au départ, observe ");
+            else if(i==path.length-1)b.append("\n• Pour avancer, explore ");
+            else b.append("\n• Pense aussi à ce que représente ");
             b.append(topic(c)).append(" (").append(Cards.name(c/2)).append("). ");
         }
-        b.append(reversed==0?"Les élans se renforcent. Choisis un premier geste.":
+        b.append("\n\n");b.append(reversed==0?"Les cartes vont dans le même sens. Par quoi veux-tu commencer ?":
             reversed*2>=path.length?"Une réserve apparaît. Que peux-tu clarifier avant d’agir ?":
-            "Un frein nuance la tendance. Quel appui peux-tu mobiliser ?");
+            "Un obstacle reste à lever. Qui pourrait t’aider ?");
         return b.toString();
     }
     static String global(byte[] a,int kind){
@@ -64,7 +70,7 @@ final class Spread {
         String lead=ideas[most];
         for(int i=0;i<5;i++)if(i!=most && counts[i]==counts[most])lead="Plusieurs aspects de la situation se répondent.";
         int end=a[a.length-1]&255;
-        return lead+" Relie "+topic(a[1]&255)+" à "+topic(end)+". "+
+        return lead+"\n• Au départ, observe "+topic(a[1]&255)+".\n• Pour la suite, examine "+topic(end)+".\n"+
             (rev==0?"Toutes les cartes sont à l’endroit. ":rev+" sur "+(a.length-1)+" à l’envers. ")+
             roles[kind][a.length-2]+" : "+Cards.meaning[end]+
             (kind==5?" Quelle demande peux-tu exprimer à l’autre ?":kind==6?" Quelle action peux-tu planifier cette semaine ?":"");

@@ -32,7 +32,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
     private final Command invert=new Command("Retourner",Command.SCREEN,6);
     private Picker playerMenu, modes,exitMenu;
     private Displayable drawOrigin;
-    private Form diagnostic;
+    private Sheet diagnostic;
 
     Reading page;
     private Moon moon;
@@ -59,7 +59,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         sound=new Sparkle(value,id);
     }
     private boolean fromPlayer;
-    private void settings(){
+    void settings(){
         fromPlayer=playerMenu!=null && screen.getCurrent()==playerMenu;
         settings=new Picker(this,"Volumes et sons",false,this,back);
         settings.adjust=true;
@@ -112,7 +112,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         }else if(music==null || !music.busy())startMusic();
         else music.volume(levels.music);
         if(saved && fromPlayer)audioMenu();
-        else if(saved)screen.setCurrent(menu);
+        else if(saved)desk.parameters();
         else warn("Réglages actifs pour cette session seulement.",menu);
     }
     private void startMusic(){
@@ -166,14 +166,14 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
     }
 
     private void details(){
-        Form info=new Form("Musique");
+        Sheet info=new Sheet(this,"Musique",this,back);
         diagnostic=info;
         if(book.hasMusic)info.append(book.songs[book.track()]+"\n");
         info.append(!book.hasMusic?"Édition légère, sans musique.":book.eco?"Économie d’énergie active.":levels.music==0?"Musique à 0 %. Ouvre Volumes et sons.":music==null?"Musique coupée":music.report());
-        info.addCommand(refresh);
-        info.addCommand(retry);
-        info.addCommand(mp3);
-        info.addCommand(stop);
+        info.action(refresh);
+        info.action(retry);
+        info.action(mp3);
+        info.action(stop);
         info.addCommand(back);
         info.setCommandListener(this);
         screen.setCurrent(info);
@@ -197,7 +197,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
             return;
         }
         screen = Display.getDisplay(this);
-        menu.addCommand(back);menu.setCommandListener(this);
+        menu.setCommandListener(this);
         desk=new Desk(this);
         page = new Reading(this);
         page.addCommand(back);
@@ -206,7 +206,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         catch (RecordStoreException e) { shortcut = 0; }
         try {
             book.load();
-            if(book.history.size()==0)importLegacy();
+            if(!book.cleared&&book.history.size()==0)importLegacy();
             if(readError)warn("Réglages illisibles. Valeurs par défaut.",menu);
             else screen.setCurrent(menu);
         } catch (Exception e) {
@@ -231,8 +231,11 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         }finally{rs.closeRecordStore();}
     }
 
+    private Sheet notice;
+    private Displayable resumeTarget;
     void warn(String message, Displayable target) {
-        screen.setCurrent(new Alert("Tarot", message, null, AlertType.INFO), target);
+        notice=new Sheet(this,"Tarot",this,back);notice.append(message);
+        notice.addCommand(back);notice.setCommandListener(this);resumeTarget=target;screen.setCurrent(notice);
     }
 
     private void keyStore(boolean save) throws RecordStoreException {
@@ -350,6 +353,17 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         screen.setCurrent(page);
     }
 
+    private Picker choices;
+    void readings(){
+        choices=new Picker(this,"Choisir la lecture",false,this,back);
+        choices.append("Carte · "+Cards.name((last[pos]&255)/2),null);
+        choices.append("Lecture globale",null);
+        int[][] paths=Spread.paths(kind);
+        for(int i=0;i<paths.length;i++)choices.append(Spread.pathName(kind,i),null);
+        choices.append("Vue d’ensemble",null);
+        choices.append("Notes du tirage",null);
+        choices.addCommand(back);choices.setCommandListener(this);screen.setCurrent(choices);
+    }
     void backKey(Displayable source){
         if(screen.getCurrent()==source)commandAction(back,source);
     }
@@ -364,7 +378,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         }
         sparkle();
         fromLast=choice==1;
-        if(choice==10)settings();
+        if(choice==10)desk.parameters();
         else if(choice==11)audioMenu();
         else if(choice==12){
             clearActions();browsing=archived=false;kind=0;page.configure();screen.setCurrent(page);
@@ -372,6 +386,14 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
     }
 
     public void commandAction(Command c, Displayable d) {
+        if(d==choices){
+            int n=choices.getSelectedIndex(),tabs=2+Spread.paths(kind).length;
+            choices=null;screen.setCurrent(page);
+            if(c==back)return;
+            if(n<tabs)page.open(n);else if(n==tabs)desk.map();else note();
+            return;
+        }
+        if(d==notice){screen.setCurrent(resumeTarget);notice=null;resumeTarget=null;return;}
         if (c == quit) { destroyApp(true); notifyDestroyed(); return; }
         if(d==exitMenu){
             if(c==back||exitMenu.getSelectedIndex()==0)home();
@@ -430,6 +452,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
         if(c==back){
             if(d==menu){menu.returnHome();return;}
             if(d==page && page.dismiss())return;
+            if(d==page&&page.configuring()){desk.parameters();return;}
             if(moon!=null){moon.cancel();moon=null;}
             if(deal!=null){deal.cancel();deal=null;}
             if(drawOrigin!=null && (d instanceof Moon || d instanceof Deal)){
@@ -437,7 +460,7 @@ public final class Tarot extends MIDlet implements Runnable,CommandListener {
             }
             if(d==page && kind==8 && !archived){desk.reopenDay();return;}
             if(d==page && browsing){desk.catalogue(desk.onlyStars);return;}
-            if(d==page && archived){desk.history();return;}
+            if(d==page && archived){desk.archiveBack();return;}
             if(d==page && entry!=null && !page.configuring() && !fromLast){desk.main(0);return;}
             home();return;
         }

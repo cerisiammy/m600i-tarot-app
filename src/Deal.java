@@ -30,7 +30,7 @@ final class Deal extends Canvas implements Runnable {
         pool=Deck.shuffle(app.book.major,app.book.reverse);
         cards=new byte[count+1];cards[0]=1;
         try{back=Ornament.back(app.book.back);}catch(IOException ignored){}
-        setTitle(Spread.names[app.kind]);
+        setFullScreenMode(true);
         frame=app.book.eco?10:0;
     }
     protected void showNotify(){animate();}
@@ -107,7 +107,7 @@ final class Deal extends Canvas implements Runnable {
         g.setColor(Spread.sky[app.book.theme]);g.fillRect(0,0,w,getHeight());
         g.setFont(font);g.setColor(Spread.accents[app.book.theme]);
         g.drawString(pos+" / "+(cards.length-1)+"   "+Spread.roles[app.kind][pos-1],x,8,center);
-        Ornament.corners(g,5,w-6,4,Spread.line[app.book.theme]);
+        g.drawString("Retour",29,8,center);
         if(frame<10){
             for(int i=0;i<3;i++){
                 int dx=(i-1)*(frame%5)*15;
@@ -139,6 +139,7 @@ final class Deal extends Canvas implements Runnable {
         return dy>=-44 && dy<=59?i:-1;
     }
     protected void pointerPressed(int x,int y){
+        if(x<60&&y<32){app.backKey(this);return;}
         pressed=frame==10?hit(x,y):-1;
         if(pressed>=0){index=pressed;repaint();}
     }

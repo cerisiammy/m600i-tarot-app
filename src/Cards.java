@@ -85,8 +85,8 @@ final class Cards {
         "Comment mettre ton expérience au service d’une décision juste ?","Quel avis différent t’aiderait à assouplir ta position ?"
     };
     static String description(int code){
-        if(code<44)return meaning[code]+" "+reflection[code];
-        return meaning[code]+" "+domain[(code-44)/28]+" "+prompt[(code-44)%28];
+        if(code<44)return "Sens de la carte\n"+meaning[code]+"\n\nPour réfléchir\n• "+reflection[code];
+        return "Sens de la carte\n"+meaning[code]+"\n• "+domain[(code-44)/28]+"\n\nPour réfléchir\n• "+prompt[(code-44)%28];
     }
 
     // Pour chaque carte, endroit puis envers.

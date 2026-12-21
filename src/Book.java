@@ -5,7 +5,11 @@ import javax.microedition.rms.*;
 final class Book {
     boolean major,reverse=true,eco;
     int theme=4,back,frame;
-    boolean grimoire;
+    boolean grimoire,cleared;
+    int paper;
+    static final String[] papers={"Selon le thème","Ivoire","Rose pâle","Sauge","Bleu brume","Nuit"};
+    static final int[] colors={0,0xfff5dc,0xf5dfdc,0xdbe7cc,0xdce9ef,0x1d2541};
+    int faceColor(){return paper==0?Spread.sky[theme]:colors[paper];}
     boolean sequence;
     String name="",birth="",hour="",place="",song="";
     final boolean[] stars=new boolean[78];
@@ -88,7 +92,7 @@ final class Book {
                 d.writeUTF(name);d.writeUTF(birth);d.writeUTF(hour);d.writeUTF(place);d.writeUTF(song);
                 for(int i=0;i<78;i++)d.writeBoolean(stars[i]);
                 d.writeBoolean(sequence);
-                d.writeByte(frame);d.writeBoolean(grimoire);
+                d.writeByte(frame);d.writeBoolean(grimoire);d.writeByte(paper);d.writeBoolean(cleared);
                 d.close();byte[] raw=buf.toByteArray();
                 if(rs.getNumRecords()==0)rs.addRecord(raw,0,raw.length);
                 else rs.setRecord(1,raw,0,raw.length);
@@ -102,6 +106,8 @@ final class Book {
                 sequence=d.available()>0 && d.readBoolean();
                 frame=d.available()>0?d.readUnsignedByte()%4:0;
                 grimoire=d.available()>0 && d.readBoolean();
+                paper=d.available()>0?d.readUnsignedByte()%papers.length:0;
+                cleared=d.available()>0&&d.readBoolean();
             }
         }finally{rs.closeRecordStore();}
     }
@@ -140,6 +146,20 @@ final class Book {
                 e.key=rs.addRecord(raw,0,raw.length);
                 if(!history.contains(e))history.insertElementAt(e,0);
             }else rs.setRecord(e.key,raw,0,raw.length);
+        }finally{rs.closeRecordStore();}
+    }
+    // Le marqueur empêche une nouvelle importation du journal historique au démarrage.
+    void erase(Entry one)throws Exception{
+        if(one!=null&&!history.contains(one))throw new IOException();
+        cleared=true;preferences(true);
+        RecordStore rs=RecordStore.openRecordStore("TarotLog1",true);
+        try{
+            for(int i=history.size()-1;i>=0;i--){
+                Entry e=at(i);
+                if(one!=null&&e!=one)continue;
+                if(e.key>0)rs.deleteRecord(e.key);
+                history.removeElementAt(i);
+            }
         }finally{rs.closeRecordStore();}
     }
     String stats(){

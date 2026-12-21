@@ -9,7 +9,7 @@ final class Layout extends Canvas {
     private boolean all;
     Layout(Tarot a){
         app=a;focus=a.pos-1;spots=Spread.layouts[a.kind];axes=Spread.paths(a.kind);
-        setTitle("Vue d’ensemble");
+        setFullScreenMode(true);
     }
     private int footer(){return getHeight()-font.getHeight()-45;}
     int x(int i){return (spots[i]%10*2+1)*getWidth()/(app.kind==2||app.kind==4?10:6);}
@@ -63,11 +63,12 @@ final class Layout extends Canvas {
         g.drawString(s,w/2,footer()+1,anchor);
         for(int i=0;i<3;i++){
             int left=i==0?4:i==1?49:w-45;
-            int width=i==1?w-98:41;
+            int width=i==1?w/2-49:41;
             g.setColor(i==1?accent:Spread.tile[t]);g.fillRoundRect(left,h-37,width,34,8,8);
             g.setColor(i==1?bg:ink);
             g.drawString(i==0?"<":i==2?">":"Lire",left+width/2,h-20-font.getHeight()/2,anchor);
         }
+        g.drawString("Retour",3*w/4-22,h-20-font.getHeight()/2,anchor);
     }
     private int hit(int px,int py){
         for(int i=0;i<spots.length;i++)if(Math.abs(x(i)-px)<=19 && Math.abs(y(i)-py)<=half()+1)return i;
@@ -116,7 +117,7 @@ final class Layout extends Canvas {
         int from=start;start=-1;
         if(py>=getHeight()-40){
             if(from>=0)return;
-            if(px<48)cycle(-1);else if(px>=getWidth()-48)cycle(1);else open();
+            if(px<48)cycle(-1);else if(px>=getWidth()-48)cycle(1);else if(px>=getWidth()/2)app.screen.setCurrent(app.page);else open();
             return;
         }
         int card=hit(px,py);

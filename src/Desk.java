@@ -16,7 +16,9 @@ final class Desk implements CommandListener {
     private int mode,index,year,month;
     private Picker list;
     private boolean profileFromDay;
-    private Form form;
+    private Sheet form;
+    private TextBox field;
+    private int fieldIndex;
     private TextField name,birth,hour,place;
     private TextBox note;
     private int[] ids=new int[78];
@@ -32,7 +34,7 @@ final class Desk implements CommandListener {
         catch(Exception e){app.warn("Réglages en mémoire seulement.",destination);}
     }
     private void startList(String title,int m){mode=m;list=new Picker(app,title,m==0,this,back);}
-    private void startForm(String title,int m){mode=m;form=new Form(title);}
+    private void startForm(String title,int m){mode=m;form=new Sheet(app,title,this,back);}
     void main(int choice){
         switch(choice){
             case 0:
@@ -43,9 +45,9 @@ final class Desk implements CommandListener {
                 if(b.history.size()==0)empty("Pas encore de tirage.");
                 else app.open(b.at(0),false);
                 break;
-            case 2:history();break;
+            case 2:archiveIndex=0;history();break;
             case 3:case 4:catalogue(choice==4);break;
-            case 5:startForm("Statistiques",5);form.append(b.stats());show(form);break;
+            case 5:archiveIndex=0;statistics();break;
             case 6:daily();break;
             case 7:
                 Calendar c=Calendar.getInstance();
@@ -56,14 +58,38 @@ final class Desk implements CommandListener {
         }
     }
     private void empty(String s){startForm("Tarot",99);form.append(s);show(form);}
+    private boolean statsOrigin;
+    private Book.Entry pending;
+    private int archiveIndex;
+    void parameters(){
+        startList("Paramètres",14);
+        list.append("Sons et volumes",null);list.append("Raccourci clavier",null);
+        list.append("Effacer tous les tirages",null);show(list);
+    }
+    void archiveBack(){if(statsOrigin)statistics();else history();}
+    private void statistics(){
+        statsOrigin=true;
+        startList("Statistiques",5);
+        list.statistics=true;
+        list.append("Bilan · "+b.history.size()+(b.history.size()==1?" tirage":" tirages"),null);
+        for(int i=0;i<b.history.size();i++)list.append(Almanac.date(b.at(i).at,true)+" · "+Spread.names[b.at(i).kind],null);
+        list.setSelectedIndex(archiveIndex,true);show(list);
+    }
+    private void askDelete(Book.Entry e){
+        pending=e;startForm(e==null?"Tout effacer ?":"Effacer ce tirage ?",15);
+        form.append(e==null?"Supprimer les "+b.history.size()+" tirages et leurs notes ? Tes favoris et ton profil seront conservés.":Almanac.date(e.at,true)+" · "+Spread.names[e.kind]+"\nSupprimer cette lecture et sa note ?");
+        form.append("Cette action est définitive.");
+        form.action(confirm);form.focus=1;show(form);
+    }
     void history(){
+        statsOrigin=false;
         if(b.history.size()==0){empty("Tes tirages seront enregistrés ici.");return;}
-        startList("Journal et notes",2);
+        startList("Journal et notes",2);list.journal=true;
         for(int i=0;i<b.history.size();i++){
             Book.Entry e=b.at(i);
             list.append((e.note.length()>0?"* ":"")+Almanac.date(e.at,true)+" • "+Spread.names[e.kind],null);
         }
-        show(list);
+        list.setSelectedIndex(archiveIndex,true);show(list);
     }
     void catalogue(boolean starred){
         onlyStars=starred;size=0;
@@ -103,18 +129,25 @@ final class Desk implements CommandListener {
         else form.append("Renseigne ta date, ton heure et ton lieu de naissance dans Profil pour recevoir ton message.");
         Book.Entry e=b.today();
         if(e!=null)form.append("\nCarte du jour : "+Cards.name((e.cards[1]&255)/2));
-        form.addCommand(day);form.addCommand(edit);show(form);
+        form.action(day);form.action(edit);show(form);
     }
     private void profile(){
-        startForm("Profil de naissance",8);
-        form.append("Message symbolique calculé sur ce téléphone. Données locales non chiffrées.");
         name=new TextField("Prénom facultatif",b.name,32,TextField.ANY);
         birth=new TextField("Naissance JJ/MM/AAAA",b.birth,10,TextField.ANY);
         hour=new TextField("Heure HH:MM",b.hour,5,TextField.ANY);
         place=new TextField("Lieu de naissance",b.place,64,TextField.ANY);
-        form.append(name);form.append(birth);form.append(hour);form.append(place);
-        form.addCommand(save);if(b.birth.length()>0)form.addCommand(forget);
-        show(form);
+        profileList();
+    }
+    private TextField fieldAt(int n){return n==0?name:n==1?birth:n==2?hour:place;}
+    private void profileList(){
+        startList("Profil de naissance",8);
+        for(int i=0;i<4;i++){
+            TextField f=fieldAt(i);
+            list.append(f.getLabel()+(f.getString().length()==0?"":" · "+f.getString()),null);
+        }
+        list.append("Enregistrer",null);
+        if(b.birth.length()>0)list.append("Effacer le profil",null);
+        list.setSelectedIndex(fieldIndex,true);show(list);
     }
     private void options(){
         mode=9;
@@ -123,24 +156,24 @@ final class Desk implements CommandListener {
         show(themes);
     }
     private Image[] icons;
+    private int iconTheme=-1;
     private final String[] phaseNames=new String[31];
     private void calendar(){
         startList(Almanac.months[month-1]+" "+year+" • estimé",7);
+        list.calendar=true;
         Calendar c=Calendar.getInstance();
-        String today=Almanac.date(System.currentTimeMillis(),false);
+        int today=c.get(Calendar.YEAR)==year&&c.get(Calendar.MONTH)+1==month?c.get(Calendar.DAY_OF_MONTH):0;
         int selected=0;
         c.set(Calendar.DAY_OF_MONTH,1);c.set(Calendar.YEAR,year);c.set(Calendar.MONTH,month-1);
         c.set(Calendar.HOUR_OF_DAY,12);c.set(Calendar.MINUTE,0);c.set(Calendar.SECOND,0);
-        if(icons==null){
-            icons=new Image[8];
-            for(int p=0;p<8;p++)icons[p]=moonIcon(p);
-        }
+        long first=c.getTime().getTime();
+        if(icons==null||iconTheme!=b.theme){icons=new Image[8];iconTheme=b.theme;}
         for(int i=1;i<=Almanac.days(year,month);i++){
-            c.set(Calendar.DAY_OF_MONTH,i);
-            long date=c.getTime().getTime();
-            boolean current=today.equals(Almanac.date(date,false));
+            long date=first+(i-1)*86400000L;
+            boolean current=today==i;
             if(current)selected=i-1;
             int phase=Almanac.phase(date);
+            if(icons[phase]==null)icons[phase]=moonIcon(phase);
             phaseNames[i-1]=Almanac.phases[phase];
             list.append((current?"• ":"")+Almanac.two(i)+"  "+Almanac.phases[phase],icons[phase]);
         }
@@ -149,12 +182,15 @@ final class Desk implements CommandListener {
     }
     private Image moonIcon(int phase){
         int[] rgb=new int[18*18];
-        double angle=phase*Math.PI/4;
-        double sun=Math.sin(angle),shade=Math.cos(angle);
+        int[] sin={0,1,1,1,0,-1,-1,-1},cos={1,1,0,-1,-1,-1,0,1};
         for(int i=0;i<rgb.length;i++){
-            double x=i%18-8.5,y=i/18-8.5;
-            double z=72.25-x*x-y*y;
-            if(z>=0)rgb[i]=x*sun-Math.sqrt(z)*shade>0?0xffffdc94:0xff272846;
+            int x=2*(i%18)-17,y=2*(i/18)-17,z=289-x*x-y*y;
+            int a=x*sin[phase],b=cos[phase];
+            if(z>=0){
+                boolean light=b==0?a>0:b>0?a>0&&a*a>z:a>=0||a*a<z;
+                rgb[i]=light?Spread.accents[this.b.theme]:Spread.line[this.b.theme];
+                rgb[i]|=0xff000000;
+            }
         }
         return Image.createRGBImage(rgb,18,18,true);
     }
@@ -163,6 +199,32 @@ final class Desk implements CommandListener {
         mode=12;show(new Layout(app));
     }
     public void commandAction(Command c,Displayable d){
+        if(d==field){
+            if(c==save)fieldAt(fieldIndex).setString(field.getString());
+            field=null;profileList();return;
+        }
+        if(mode==8&&d==list&&c==Picker.select){
+            int i=list.getSelectedIndex();
+            if(i<4){
+                fieldIndex=i;TextField f=fieldAt(i);
+                field=new TextBox(f.getLabel(),f.getString(),f.getMaxSize(),TextField.ANY);
+                field.addCommand(save);show(field);return;
+            }
+            c=i==4?save:forget;
+        }
+        if(mode==15){
+            boolean all=pending==null;
+            boolean failed=false;
+            if(c==confirm){
+                try{b.erase(pending);}catch(Exception ex){failed=true;}
+                archiveIndex=0;
+            }
+            pending=null;
+            if(all)parameters();else history();
+            if(failed)app.warn("Suppression interrompue. Vérifie le journal.",app.screen.getCurrent());
+            return;
+        }
+        if(mode==16){statistics();return;}
         if(c==back){
             if(mode==10||mode==12)app.screen.setCurrent(app.page);
             else if(mode==13)profile();
@@ -173,7 +235,7 @@ final class Desk implements CommandListener {
         }
         if(c==save && d instanceof Themes){((Themes)d).save();return;}
         if(c==edit){profileFromDay=true;profile();return;}
-        if(c==forget){startForm("Effacer le profil ?",13);form.append("Les tirages et notes seront conservés.");form.addCommand(confirm);show(form);return;}
+        if(c==forget){startForm("Effacer le profil ?",13);form.append("Les tirages et notes seront conservés.");form.action(confirm);form.focus=1;show(form);return;}
         if(c==confirm){
             b.name=b.hour=b.birth=b.place="";
             app.home();persist(app.menu);return;
@@ -184,6 +246,7 @@ final class Desk implements CommandListener {
             return;
         }
         if(mode==7){
+            if(c==null)c=list.direction==0?now:list.direction<0?before:after;
             if(c==now){main(7);return;}
             if(c==Picker.select){app.warn(Almanac.two(list.getSelectedIndex()+1)+" "+Almanac.months[month-1]+" "+year+"\n"+phaseNames[list.getSelectedIndex()],list);return;}
             if(c!=before&&c!=after)return;
@@ -202,7 +265,7 @@ final class Desk implements CommandListener {
             }
             if(mode==8){
                 if(!Almanac.valid(birth.getString(),hour.getString(),place.getString())){
-                    app.warn("Vérifie la date JJ/MM/AAAA, l’heure HH:MM et le lieu.",form);return;
+                    app.warn("Vérifie la date JJ/MM/AAAA, l’heure HH:MM et le lieu.",list);return;
                 }
                 b.name=name.getString().trim();b.birth=birth.getString();
                 b.hour=hour.getString();b.place=place.getString().trim();
@@ -212,7 +275,20 @@ final class Desk implements CommandListener {
         if(d!=list)return;
         int n=list.getSelectedIndex();
         if(mode==0)app.draw(n);
-        else if(mode==2)app.open(b.at(n),true);
+        else if(mode==14){
+            if(n==0)app.settings();else if(n==1)app.openMenu(12);
+            else if(b.history.size()==0)app.warn("Ton journal est déjà vide.",list);
+            else askDelete(null);
+        }
+        else if(mode==5){
+            archiveIndex=n;
+            if(n==0){startForm("Bilan",16);form.append(b.stats());show(form);}
+            else app.open(b.at(n-1),true);
+        }
+        else if(mode==2){
+            archiveIndex=n;
+            if(list.remove)askDelete(b.at(n));else app.open(b.at(n),true);
+        }
         else if(mode==3){index=n;app.library(ids[n]);}
         else if(mode==11){app.selectSong(n);}
     }

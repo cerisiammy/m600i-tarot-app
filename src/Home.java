@@ -2,8 +2,8 @@ import javax.microedition.lcdui.*;
 
 final class Home extends Canvas {
     private static final int MORE=13, EXIT=14, HOME=15;
-    private static final int[][] pages={{0,6,1,2,3,4,7,11,MORE},{0,5,8,9,10,12,11,HOME,EXIT}};
-    private static final String[] titles={"Nouveau tirage","Dernier tirage","Journal","Bibliothèque","Favoris","Statistiques","Aujourd’hui","Lune","Mon profil","Thèmes","Sons","Musique","Raccourci","Plus","Quitter","Accueil"};
+    private static final int[][] pages={{0,6,1,2,3,4,7,11,MORE},{0,5,8,9,10,2,11,HOME,EXIT}};
+    private static final String[] titles={"Nouveau tirage","Dernier tirage","Journal","Bibliothèque","Favoris","Statistiques","Aujourd’hui","Lune","Mon profil","Thèmes","Paramètres","Musique","Raccourci","Plus","Quitter","Retour"};
     private final Tarot app;
     private final Glitter dust=new Glitter();
     private final Font normal=Font.getFont(0,Font.STYLE_PLAIN,Font.SIZE_MEDIUM);
@@ -53,8 +53,9 @@ final class Home extends Canvas {
             g.drawRoundRect(x-10,y-7,10,15,4,4);g.drawRoundRect(x,y-7,10,15,4,4);
             for(int j=-3;j<=3;j+=3){g.drawLine(x-7,y+j,x-3,y+j);g.drawLine(x+3,y+j,x+7,y+j);}break;
         case 4:
-            g.fillTriangle(x,y-10,x-6,y+8,x+9,y-3);g.fillTriangle(x,y-10,x+6,y+8,x-9,y-3);
-            g.fillTriangle(x-9,y-3,x+9,y-3,x,y+4);break;
+            int[] dx={0,3,11,5,7,0,-7,-5,-11,-3},dy={-11,-4,-3,2,10,6,10,2,-3,-4};
+            for(int j=0;j<10;j++)g.fillTriangle(x,y,x+dx[j],y+dy[j],x+dx[(j+1)%10],y+dy[(j+1)%10]);
+            break;
         case 5:for(int k=0;k<3;k++)g.fillRoundRect(x-8+k*7,y+1-5*k,4,8+5*k,2,2);break;
         case 6:
             g.drawArc(x-5,y-5,10,10,0,360);
