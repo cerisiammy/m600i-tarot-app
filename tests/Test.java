@@ -68,13 +68,14 @@ class Test {
             audio(true);
             audio(false);
             check(jar.getEntry("Moon.class")!=null && jar.getEntry("Moon$Pulse.class")!=null);
-            for (int i=0;i<34;i++) {
-                String path="art/"+(i<30 ? ""+i : "s"+(i-8))+".png";
+            check(jar.getEntry("Boot.class")!=null);
+            for (int i=0;i<156;i++) {
+                String path="art/"+(i<78?"face":"mini")+(i%78)+".png";
                 try (DataInputStream png=new DataInputStream(jar.getInputStream(jar.getEntry(path)))) {
                     check(png.readLong()==0x89504E470D0A1A0AL);
                     png.readLong();
-                    check(png.readInt()==(i<30 ? 80 : 20));
-                    check(png.readInt()==(i<30 ? 84 : 21));
+                    check(png.readInt()>=(i<78?110:52));
+                    check(png.readInt()==(i<78?254:116));
                 }
             }
             check(jar.getEntry("icon.png") != null); Attributes jad = new Manifest(in).getMainAttributes();
@@ -84,6 +85,6 @@ class Test {
                     "MIDlet-Icon","MIDlet-1","MicroEdition-Configuration","MicroEdition-Profile"})
                 check(jad.getValue(k).equals(jar.getManifest().getMainAttributes().getValue(k)));
         }
-        System.out.println("OK 30000 draws and replacements, 34 PNGs, 78 cards, 156 meanings, JAR/JAD");
+        System.out.println("OK 30000 draws and replacements, 156 PNGs, 78 cards, 156 meanings, JAR/JAD");
     }
 }

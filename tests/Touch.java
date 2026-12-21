@@ -10,8 +10,8 @@ class Font {
 class Image {
  static int decodes;
  static Image createRGBImage(int[] data,int w,int h,boolean alpha){return new Image();}
- int getWidth(){return 80;}
- int getHeight(){return 84;}
+ int getWidth(){return 146;}
+ int getHeight(){return 254;}
  static Image createImage(Image source,int x,int y,int w,int h,int rotation){return new Image();}
  void getRGB(int[] data,int offset,int stride,int x,int y,int w,int h){}
  static Image createImage(int a,int b){return new Image();}
@@ -23,6 +23,7 @@ class Image {
  Graphics getGraphics(){return new Graphics();}
 }
 class Canvas {
+ boolean isShown(){return false;}
  void setFullScreenMode(boolean b){}
  int height=260;
  int UP=1,DOWN=2,LEFT=3,RIGHT=4,FIRE=5;
@@ -147,6 +148,18 @@ class Touch {
  }
  public static void main(String[] args)throws Exception{
  selection();
+ {
+    Tarot lib=new Tarot();lib.browsing=true;lib.last[1]=(byte)136;lib.card();
+    Graphics g=new Graphics();lib.page.paint(g);
+    lib.page.pointerPressed(120,210);lib.page.pointerReleased(120,210);lib.page.paint(g);
+    if((lib.last[1]&255)!=137||g.transform!=3)throw new Error("verso");
+    lib.page.open(0);lib.page.paint(g);if(!g.text.startsWith("À l’envers"))throw new Error();
+    lib.page.pointerPressed(120,16);lib.page.pointerReleased(120,16);lib.page.paint(g);
+    if(!g.text.startsWith("À l’endroit")||(lib.last[1]&255)!=136)throw new Error();
+    lib.page.dismiss();lib.page.pointerPressed(20,209);lib.page.pointerReleased(20,209);
+    if(lib.returns!=1)throw new Error("retour bas");
+    System.out.println("OK orientation et retour bibliothèque");
+ }
  {
    Tarot demo=new Tarot();
    Themes theme=new Themes(demo,new Desk());

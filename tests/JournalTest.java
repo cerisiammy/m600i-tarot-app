@@ -119,6 +119,7 @@ class JournalTest {
         check(read.stats().contains("32 cartes")&&read.stars[77]&&read.major&&!read.reverse&&read.eco&&read.back==2&&read.theme==3);
         check(Almanac.valid(read.birth,read.hour,read.place)&&!Almanac.valid("29/02/1900","12:00","Paris"));
         check(!Almanac.valid("31/04/1990","16:00","Paris")&&!Almanac.valid("30/04/1990","24:00","Paris"));
+        for(int p=0;p<8;p++)check(Almanac.meanings[p].length()>60);
         long noon=947182440000L;
         check(Almanac.phase(noon)==0 && Almanac.phase(noon+15*86400000L)==4);
         String msg=Almanac.message(read.name,read.birth,read.hour,read.place,noon);
