@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 set "J=tools\jdk8u514-b01\bin"
-"%J%\javac" -cp dist\Tarot.jar -d build tests\Test.java || exit /b 1
+"%J%\javac" -encoding UTF-8 -cp dist\Tarot.jar -d build tests\Test.java || exit /b 1
 "%J%\java" -cp "dist\Tarot.jar;build" Test || exit /b 1
 if not exist build\touch mkdir build\touch
 set "CP=tools\midpapi20-2.0.4.jar;dist\Tarot.jar"

@@ -4,7 +4,7 @@ MIDlet hors ligne, MIDP 2.0 et CLDC 1.1. Les 78 cartes reprennent les noms et l�
 
 ## Contenu du dépôt
 
-La version 0.8.0 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
+La version 0.9.0 cible le Sony Ericsson M600i (UIQ 3, 240 × 320). Le dépôt contient les sources Java ME dans `src`, les tests PC dans `tests` et le générateur des archives dans `pack`. Les médias et les outils tiers ne sont pas distribués. **Le clone seul ne produit pas de JAR installable.**
 
 ### Préparer une compilation locale
 
@@ -27,6 +27,12 @@ Les tests d’intégrité portent sur les ressources de la version de développe
 
 Après installation ou mise à jour, vérifier le menu principal puis Outils, dossier indiqué dans le [manuel du M600i](https://manualzz.com/doc/64267077/sony-ericsson-m600i-user-manual). Si UIQ propose le déplacement de l’icône, sélectionner Tarot et utiliser la commande de déplacement vers la racine du menu ou le dossier Applications existant. Ne pas créer de doublon. Autre possibilité, sélectionner un raccourci du menu Activité et utiliser Plus pour le modifier. Le JAR déclare son icône mais le classement dépend du téléphone.
 
+### Diagnostic du menu UIQ
+
+Le M600i testé affiche Tarot dans le gestionnaire des tâches, sans icône retrouvée dans le menu. Le gestionnaire de fichiers ne permet pas de confirmer son inscription au lanceur. Vérifier également l’onglet Récentes du [gestionnaire des tâches](https://www.manualowl.com/m/Sony%20Ericsson/M600i/Manual/187290?page=10). Ne pas désinstaller Tarot pour ce test, afin de préserver les données RMS.
+
+Compiler avec probe\build.cmd puis installer dist\Repere.jar. Cette MIDlet indépendante sans icône personnalisée utilise un compteur séparé. Noter le dossier proposé et la mémoire choisie. Quitter Repere M600, puis le rouvrir depuis Menu principal → Outils. Si le compteur augmente, le lancement depuis le menu fonctionne pour ce témoin. Si les deux applications sont introuvables, examiner le classement UIQ et la méthode d’installation. Le classement physique reste à vérifier.
+
 ## Installation
 
 En mode téléphone normal, envoyer Tarot.jar par Bluetooth puis ouvrir la pièce jointe dans la messagerie. Le paquet est non signé. Si un descripteur est demandé, placer Tarot.jad et le JAR dans le même dossier sans les renommer et ouvrir le JAD.
@@ -39,9 +45,9 @@ Dans Nouveau tirage, choisir une, trois ou cinq cartes, la croix, la croix celti
 
 Après la lune et le mélange, glisser sur les dos puis relâcher sur la carte choisie ou utiliser les touches 1 à 7, ou les flèches et la validation. Répéter pour chaque position. Un tirage interrompu avant le dernier choix ne remplace pas le précédent. Le mode économie coupe le son, la pause lunaire et les animations. Il conserve le choix des cartes.
 
-- Toucher la carte ou choisir Lire pour ouvrir le panneau. Le texte défile verticalement. Fermer ramène à la carte.
-- À plusieurs cartes, tirer la languette droite vers le centre ou choisir Ensemble. Les flèches ou un glissement horizontal parcourent la synthèse, les lignes, les diagonales des croix et le détail. Vue d’ensemble montre les positions numérotées. Toucher une position pour lire sa carte. Les axes renvoient à ces numéros.
-- L’étoile arrondie, la commande Favori +/- ou la touche * ajoutent ou retirent la carte des favoris. Bibliothèque permet aussi de retourner chacune des 78 cartes.
+- Toucher la carte ou choisir Lire pour ouvrir le panneau. Le texte défile verticalement. Retour ramène à la carte.
+- À plusieurs cartes, tirer la languette droite vers le centre ou presser # pour choisir une lecture. Les flèches ou un glissement horizontal parcourent la synthèse, les lignes, les diagonales des croix et le détail. Vue d’ensemble montre les positions numérotées. Toucher une position pour lire sa carte. Les axes renvoient à ces numéros.
+- L’étoile à cinq branches, la commande Favori +/- ou la touche * ajoutent ou retirent la carte des favoris. Bibliothèque permet aussi de retourner chacune des 78 cartes.
 - Notes permet de conserver 768 caractères par tirage. Vider le champ pour effacer une note. Journal et notes ouvre les anciens tirages, marqués d’un astérisque pour ceux annotés. Les cartes archivées restent fixes. Remplacer une carte au clavier depuis une lecture active garde l’original et crée une nouvelle entrée. Les statistiques comptent toutes les entrées, y compris les remplacements.
 - Aujourd’hui conserve une carte par jour local. Le message est indépendant de cette carte. Date, heure et lieu de naissance servent à sélectionner un texte reproductible pour la journée, avec prénom facultatif. Ce choix ne constitue pas un calcul astrologique. Profil de naissance permet aussi d’effacer les données du profil.
 - Calendrier lunaire donne une estimation de la phase à midi local, par mois, avec huit icônes. Le calcul utilise un cycle moyen de 29,53059 jours depuis la [nouvelle lune du 6 janvier 2000 à 18 h 14 UTC](https://eclipse.gsfc.nasa.gov/phase/phases1901.html). Une transition peut différer de la phase astronomique observée.
@@ -82,7 +88,19 @@ Sur le M600i, vérifier les accents, le défilement en 240 × 320, la roulette, 
 
 Déposer les MP3 fournis dans le dossier music à côté de build.cmd puis recompiler. Le nom de fichier sans extension sert de titre. Dans Musique, la première ligne ouvre la liste des titres. La deuxième ouvre le choix du mode. Les MP3 ajoutés sont lus en blocs et n’ont pas de copie WAV de secours. La version légère reste sans musique. Le téléphone ne parcourt pas le dossier du PC ni la carte M2.
 
+### Commandes de la version 0.9.0
+
+- Plus → Paramètres regroupe sons, raccourci et effacement complet du journal. Journal → Effacer cible un seul tirage. Confirmer supprime aussi les notes concernées. Retour annule. Le profil et les favoris sont conservés.
+- Plus → Statistiques affiche un bilan et les tirages avec miniatures. Sélectionner une ligne ouvre son détail.
+- Plus → Thèmes → Fond des cartes permet de changer de couleur au stylet ou avec #. Enregistrer valide. Le grimoire reprend la palette active.
+- Bibliothèque présente les deux sens dans la lecture. Le numéro en tête indique la lecture sélectionnée et le pied de page indique les pages de texte. Haut et bas défilent ou changent de page. La molette doit transmettre ces événements à Java ME. Les champs de saisie et les notes utilisent l’éditeur système.
+- Lune affiche les phases estimées à partir de midi le premier jour du mois, par pas de 24 heures. Toucher les côtés du titre change de mois, toucher son centre revient au mois courant.
+
 ## Historique
+
+- 0.9.0 — Écrans thématiques, retour tactile, médaillons des cartes numérotées, sélection des lectures, titres et paragraphes, statistiques illustrées et gestion du journal. Calendrier optimisé par réutilisation des icônes et suppression des calculs trigonométriques.
+  - Compilation et pré-vérification des deux éditions. Tests PC réussis sur les 156 lectures, 30 000 tirages et remplacements, gestes simulés, suppression unitaire et complète sur données fictives, conservation du profil et des favoris, cohérence JAR/JAD et audio simulé. KEmulator Lite à 240 × 320 a permis de contrôler le changement de mois, Aujourd’hui, le profil, les miniatures, la navigation et les deux sens du Cinq de Deniers. Le contrôle final des ajustements graphiques a été automatisé. Reste à vérifier sur M600i le lanceur, le temps d’ouverture de Lune, la molette, l’audio et les barres réservées par UIQ.
+
 
 - 0.8.0 — L’accueil est demandé avant le démarrage audio. Les images temporaires sont libérées à la fin du tirage. Sélection au stylet ou au clavier parmi sept dos en éventail. Clarifier ajoute une carte distincte par position au tirage courant et conserve son interprétation dans le journal. Éclairage permet de la relire. Dans Plus → Thèmes, choisir Lierre, Astres, Losanges ou Sans cadre et activer Lecture grimoire pour feuilleter les interprétations sur parchemin avec les flèches ou par glissement.
   - Tests PC des deux éditions avec simulation des gestes, de la pagination, des clarifications, de la persistance RMS et de l’audio. KEmulator à 240 × 320 sur Lite pour le cadre Astres, la lune, la sélection par glissement et la réouverture du même éclairage. Les numéros de sélection ont été alignés sous les cartes pour éviter les chevauchements. Vitesse, mémoire et audio sur M600i à confirmer.
